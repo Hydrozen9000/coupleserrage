@@ -20,12 +20,11 @@ Résultat affiché en daN·m et N·m, et en lbf·ft pour les vis en pouce.
 - Force de serrage : `F = taux × contrainte d'épreuve × As`
 - Couple : `C = K × d × F`
 
-Les contraintes d'épreuve viennent de l'ISO 898-1 et de la SAE J429 (limite d'élasticité Rp0,2 pour l'inox, ISO 3506).
+La classe 8.8 utilise 580 MPa jusqu'à M16 et 600 MPa au-delà. Les contraintes d'épreuve viennent de l'ISO 898-1 et de la SAE J429 (limite d'élasticité Rp0,2 pour l'inox, ISO 3506).
 
 Valeurs recoupées avec les tableaux usuels : sections M8, M10, M12 et 1/2"-13 UNC conformes ; M8 classe 8.8 à sec ≈ 25 N·m ; 1/2"-13 grade 5 à sec ≈ 75 lbf·ft.
 
 ## Limites
 
 - Valeur indicative : pour une pièce de sécurité, se référer à la documentation du fabricant.
-- La contrainte d'épreuve de la classe 8.8 est fixée à 580 MPa pour tous les diamètres (la norme donne 600 MPa au-dessus de M16).
 - Pour l'inox, le frottement réel varie beaucoup : prévoir une marge.
