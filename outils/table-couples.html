@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Table des couples de serrage</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="outils.css">
+</head>
+<body>
+  <main class="carte large">
+    <a class="retour" href="index.html">← Tous les outils</a>
+    <h1>Table des couples de serrage</h1>
+    <p class="intro sans-impression">Réglez les trois choix, puis imprimez la table pour l'atelier.</p>
+
+    <div class="deux sans-impression" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+      <div class="cadre cadre-rose">
+        <label for="frottement">1. État des surfaces</label>
+        <select id="frottement">
+          <option value="0.20" selected>À sec (K = 0,20)</option>
+          <option value="0.15">Légèrement huilé (K = 0,15)</option>
+          <option value="0.12">Graissé (K = 0,12)</option>
+          <option value="0.10">Zingué ou cadmié (K = 0,10)</option>
+          <option value="0.08">Bisulfure de molybdène (K = 0,08)</option>
+        </select>
+      </div>
+      <div class="cadre cadre-turquoise">
+        <label for="charge">2. Taux de chargement</label>
+        <select id="charge">
+          <option value="0.75" selected>75 % (démontable)</option>
+          <option value="0.90">90 % (définitif)</option>
+        </select>
+      </div>
+      <div class="cadre cadre-bleu">
+        <label for="unite">3. Unité</label>
+        <select id="unite">
+          <option value="1" selected>N·m</option>
+          <option value="0.1">daN·m</option>
+          <option value="0.737562">lbf·ft</option>
+        </select>
+      </div>
+    </div>
+    <button class="bouton sans-impression" id="imprimer">Imprimer la table</button>
+
+    <h2 id="titre-metrique"></h2>
+    <div class="defile"><table id="t-metrique"></table></div>
+    <h2 id="titre-pouce"></h2>
+    <div class="defile"><table id="t-pouce"></table></div>
+
+    <p class="avertissement" id="rappel"></p>
+  </main>
+  <script src="commun.js"></script>
+  <script>
+    // Mêmes données et mêmes formules que la calculette de couple
+    const metrique = { 3: 0.5, 4: 0.7, 5: 0.8, 6: 1, 8: 1.25, 10: 1.5, 12: 1.75, 14: 2, 16: 2, 18: 2.5, 20: 2.5, 22: 2.5, 24: 3, 27: 3, 30: 3.5 };
+    const classesMetriques = { "4.6": () => 225, "5.8": () => 380, "8.8": (d) => (d <= 16 ? 580 : 600), "10.9": () => 830, "12.9": () => 970 };
+    const pouce = [['1/4"', 1 / 4, 20], ['5/16"', 5 / 16, 18], ['3/8"', 3 / 8, 16], ['7/16"', 7 / 16, 14], ['1/2"', 1 / 2, 13],
+      ['9/16"', 9 / 16, 12], ['5/8"', 5 / 8, 11], ['3/4"', 3 / 4, 10], ['7/8"', 7 / 8, 9], ['1"', 1, 8]];
+    const classesPouce = { "SAE grade 2": (d) => (d <= 19.05 ? 379 : 228), "SAE grade 5": () => 585, "SAE grade 8": () => 830 };
+
+    // Couple en N·m
+    function couple(d, pas, rp, coef, k, taux) {
+      const as = (Math.PI / 4) * (d - coef * pas) ** 2;
+      return (k * d * taux * rp * as) / 1000;
+    }
+    function nombre(v) { return v < 10 ? fmt(v, 1) : v < 100 ? fmt(v, 1) : fmt(Math.round(v), 0); }
+
+    function construire() {
+      const k = lire("frottement"), taux = lire("charge"), u = lire("unite");
+      const nomU = $("unite").selectedOptions[0].textContent;
+      const chiffres = (v) => (u === 0.1 ? fmt(v * u, 2) : nombre(v * u));
+
+      let h = "<tr><th>Vis (pas normal)</th>" + Object.keys(classesMetriques).map((c) => "<th>" + c + "</th>").join("") + "</tr>";
+      Object.entries(metrique).forEach(([d, pas]) => {
+        h += "<tr><td>M" + d + "</td>" + Object.values(classesMetriques)
+          .map((f) => "<td>" + chiffres(couple(Number(d), pas, f(Number(d)), 0.9382, k, taux)) + "</td>").join("") + "</tr>";
+      });
+      $("t-metrique").innerHTML = h;
+      $("titre-metrique").textContent = "Vis métriques, pas normal (" + nomU + ")";
+
+      h = "<tr><th>Vis (UNC)</th>" + Object.keys(classesPouce).map((c) => "<th>" + c + "</th>").join("") + "</tr>";
+      pouce.forEach(([nom, p, fil]) => {
+        const d = p * 25.4;
+        h += "<tr><td>" + nom + "-" + fil + "</td>" + Object.values(classesPouce)
+          .map((f) => "<td>" + chiffres(couple(d, 25.4 / fil, f(d), 0.9743, k, taux)) + "</td>").join("") + "</tr>";
+      });
+      $("t-pouce").innerHTML = h;
+      $("titre-pouce").textContent = "Vis en pouce, filetage UNC (" + nomU + ")";
+
+      $("rappel").textContent = "Couples en " + nomU + " pour : " + $("frottement").selectedOptions[0].textContent + ", chargement " +
+        $("charge").selectedOptions[0].textContent + ". Valeurs indicatives, calculées à partir de la contrainte d'épreuve (ISO 898-1, SAE J429). " +
+        "Pour une pièce de sécurité, se référer à la documentation du fabricant.";
+    }
+    ["frottement", "charge", "unite"].forEach((id) => $(id).addEventListener("change", construire));
+    $("imprimer").addEventListener("click", () => window.print());
+    construire();
+  </script>
+</body>
+</html>
