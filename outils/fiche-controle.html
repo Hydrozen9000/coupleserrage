@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fiche de contrôle</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="outils.css">
+</head>
+<body>
+  <main class="carte">
+    <a class="retour" href="index.html">← Tous les outils</a>
+    <h1>Fiche de contrôle</h1>
+    <p class="intro sans-impression">Cochez chaque point : OK, à revoir (KO) ou sans objet (SO). Vos réponses restent sur cet appareil.</p>
+
+    <div class="cadre cadre-bleu sans-impression">
+      <label for="modele">1. Type de matériel</label>
+      <select id="modele"></select>
+    </div>
+
+    <div class="deux">
+      <div><label for="materiel">Matériel (marque, modèle)</label><input id="materiel" type="text"></div>
+      <div><label for="immat">N° de série ou immatriculation</label><input id="immat" type="text"></div>
+      <div><label for="date">Date</label><input id="date" type="date"></div>
+      <div><label for="heures">Compteur (heures ou km)</label><input id="heures" type="text"></div>
+    </div>
+    <div style="margin-top:12px"><label for="controleur">Contrôleur</label><input id="controleur" type="text"></div>
+
+    <div id="points"></div>
+
+    <div style="margin-top:16px"><label for="obs">Observations</label><textarea id="obs"></textarea></div>
+    <p class="resultat" id="bilan"></p>
+
+    <button class="bouton sans-impression" id="imprimer">Imprimer la fiche</button>
+    <button class="bouton clair sans-impression" id="vider">Tout effacer</button>
+    <p class="avertissement">Liste générale d'entretien courant. Suivez toujours le carnet d'entretien et les consignes du constructeur.</p>
+  </main>
+  <script src="commun.js"></script>
+  <script>
+    // Chaque catégorie : [titre, [points…]]
+    const communs = [
+      ["Sécurité", ["Arrêt d'urgence et commandes en bon état", "Protecteurs et carters en place", "Éclairage, avertisseurs, gyrophare", "Extincteur et trousse de secours présents"]],
+      ["Fuites et état général", ["Aucune fuite d'huile, de carburant ou de liquide", "Flexibles et raccords hydrauliques sans usure ni fuite", "Boulonnerie et fixations serrées", "Propreté du poste de conduite et des vitres"]]
+    ];
+    const modeles = {
+      "Tracteur agricole": [
+        ["Niveaux", ["Huile moteur", "Liquide de refroidissement", "Huile hydraulique", "Carburant et AdBlue"]],
+        ["Moteur et transmission", ["Filtre à air (colmatage)", "Courroies : état et tension", "Batterie : bornes et charge", "Radiateur propre"]],
+        ["Châssis", ["Pneus : pression et état", "Freins et pédale d'embrayage", "Relevage et attelage", "Prise de force : protecteur et cardan", "Graissage des points d'articulation"]]
+      ],
+      "Chariot élévateur / engin de manutention": [
+        ["Niveaux", ["Huile moteur ou état de la batterie", "Huile hydraulique", "Liquide de refroidissement", "Carburant ou gaz"]],
+        ["Mât et fourches", ["Fourches : fissures et usure", "Chaînes de levage : tension et graissage", "Vérins de levage et d'inclinaison", "Mât : coulissement sans à-coups"]],
+        ["Châssis", ["Pneus ou bandages", "Freins et frein de stationnement", "Direction", "Ceinture et dispositif de retenue", "Plaque de capacité lisible"]]
+      ],
+      "Matériel d'espaces verts (tondeuse, tronçonneuse…)": [
+        ["Moteur", ["Niveau d'huile", "Carburant et mélange correct", "Filtre à air", "Bougie"]],
+        ["Outil de coupe", ["Lame ou chaîne affûtée", "Fixation de la lame ou du guide-chaîne", "Frein de chaîne ou de lame", "Graissage de la chaîne"]],
+        ["Commandes", ["Gâchette ou levier homme-mort", "Poignées et antivibratiles", "Capot et carters", "Équipements de protection disponibles"]]
+      ],
+      "Autre matériel (liste générale)": [
+        ["Contrôle général", ["Niveaux d'huile et de liquides", "Filtres", "Courroies, chaînes, graissage", "Pneus ou roulements", "Freinage"]]
+      ]
+    };
+    Object.keys(modeles).forEach((n) => $("modele").add(new Option(n, n)));
+
+    let etat = {};   // réponses : { "texte du point": "ok" | "ko" | "so" }
+    const cle = "fiche-controle";
+    const champs = ["modele", "materiel", "immat", "date", "heures", "controleur", "obs"];
+
+    function sauver() {
+      try {
+        const donnees = { etat, champs: {} };
+        champs.forEach((c) => (donnees.champs[c] = $(c).value));
+        localStorage.setItem(cle, JSON.stringify(donnees));
+      } catch (e) { /* stockage indisponible : on continue sans */ }
+    }
+    function charger() {
+      try {
+        const d = JSON.parse(localStorage.getItem(cle) || "null");
+        if (!d) return;
+        etat = d.etat || {};
+        champs.forEach((c) => { if (d.champs && d.champs[c] !== undefined) $(c).value = d.champs[c]; });
+      } catch (e) { /* données illisibles : on repart de zéro */ }
+    }
+
+    function afficher() {
+      let h = "";
+      [...communs, ...modeles[$("modele").value]].forEach(([titre, points]) => {
+        h += "<h2>" + titre + "</h2>";
+        points.forEach((p) => {
+          const e = etat[p];
+          const b = (v, texte) => '<button type="button" data-p="' + p.replace(/"/g, "&quot;") + '" data-v="' + v + '" class="' + (e === v ? "on-" + v : "") +
+            '" aria-pressed="' + (e === v) + '">' + texte + "</button>";
+          h += '<div class="point"><span class="texte">' + p + '</span><span class="etat">' + b("ok", "OK") + b("ko", "KO") + b("so", "SO") + "</span></div>";
+        });
+      });
+      $("points").innerHTML = h;
+      bilan();
+    }
+    function bilan() {
+      const tous = [...communs, ...modeles[$("modele").value]].flatMap(([, p]) => p);
+      const compte = (v) => tous.filter((p) => etat[p] === v).length;
+      const faits = tous.filter((p) => etat[p]).length;
+      $("bilan").textContent = faits + " / " + tous.length + " points contrôlés · " + compte("ok") + " OK · " + compte("ko") + " à revoir · " + compte("so") + " sans objet";
+    }
+
+    $("points").addEventListener("click", (ev) => {
+      const b = ev.target.closest("button[data-p]");
+      if (!b) return;
+      const p = b.dataset.p, v = b.dataset.v;
+      if (etat[p] === v) delete etat[p]; else etat[p] = v;
+      sauver(); afficher();
+    });
+    champs.forEach((c) => $(c).addEventListener("input", () => { sauver(); if (c === "modele") afficher(); }));
+    $("imprimer").addEventListener("click", () => window.print());
+    $("vider").addEventListener("click", () => {
+      if (!confirm("Effacer toute la fiche ?")) return;
+      etat = {};
+      champs.forEach((c) => { if (c !== "modele") $(c).value = ""; });
+      $("date").value = new Date().toISOString().slice(0, 10);
+      sauver(); afficher();
+    });
+
+    charger();
+    if (!$("date").value) $("date").value = new Date().toISOString().slice(0, 10);
+    afficher();
+  </script>
+</body>
+</html>

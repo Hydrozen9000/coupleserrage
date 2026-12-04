@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clé ou douille selon la vis</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="outils.css">
+</head>
+<body>
+  <main class="carte">
+    <a class="retour" href="index.html">← Tous les outils</a>
+    <h1>Clé ou douille selon la vis</h1>
+    <p class="intro">Choisissez la vis et le type de tête : la taille de clé s'affiche.</p>
+
+    <div class="cadre cadre-bleu">
+      <label for="systeme">1. Système</label>
+      <select id="systeme">
+        <option value="metrique">Métrique (ISO)</option>
+        <option value="pouce">Pouce</option>
+      </select>
+    </div>
+    <div class="cadre cadre-orange">
+      <label for="diametre">2. Diamètre de la vis</label>
+      <select id="diametre"></select>
+    </div>
+    <div class="cadre cadre-violet">
+      <label for="tete">3. Type de tête</label>
+      <select id="tete"></select>
+    </div>
+
+    <div class="resultat" aria-live="polite">
+      <p class="grand" id="cle">–</p>
+      <p class="detail" id="detail"></p>
+    </div>
+
+    <h2>Tableau complet</h2>
+    <div class="defile"><table id="tableau"></table></div>
+    <p class="avertissement">
+      Tailles normalisées courantes (ISO 272, ISO 4762, ASME B18.2). Certaines vis anciennes ou de marque suivent la norme DIN,
+      indiquée quand elle diffère. En cas de doute, essayez la clé : elle doit entrer sans jeu.
+    </p>
+  </main>
+  <script src="commun.js"></script>
+  <script>
+    // Métrique : diamètre → [clé tête hexagonale ISO, clé DIN si différente, clé six pans creux (CHC)]
+    const metrique = {
+      3: [5.5, null, 2.5], 4: [7, null, 3], 5: [8, null, 4], 6: [10, null, 5], 8: [13, null, 6],
+      10: [16, 17, 8], 12: [18, 19, 10], 14: [21, 22, 12], 16: [24, null, 14],
+      18: [27, null, 14], 20: [30, null, 17], 22: [34, 32, 17], 24: [36, null, 19],
+      27: [41, null, 19], 30: [46, null, 22]
+    };
+    // Pouce : [nom, clé tête hexagonale (en pouces, texte), six pans creux (en pouces, texte)]
+    const pouce = [
+      ['1/4"', '7/16"', '3/16"'], ['5/16"', '1/2"', '1/4"'], ['3/8"', '9/16"', '5/16"'],
+      ['7/16"', '5/8"', '3/8"'], ['1/2"', '3/4"', '3/8"'], ['9/16"', '13/16"', '1/2"'],
+      ['5/8"', '15/16"', '1/2"'], ['3/4"', '1-1/8"', '5/8"'], ['7/8"', '1-5/16"', '3/4"'], ['1"', '1-1/2"', '3/4"']
+    ];
+    const tetes = {
+      metrique: ["Hexagonale (vis H) ou écrou", "Six pans creux (CHC)"],
+      pouce: ["Hexagonale (vis H) ou écrou", "Six pans creux (clé Allen)"]
+    };
+
+    function remplir() {
+      const s = $("systeme").value;
+      $("diametre").innerHTML = "";
+      if (s === "metrique") Object.keys(metrique).forEach((d) => $("diametre").add(new Option("M" + d, d)));
+      else pouce.forEach(([nom], i) => $("diametre").add(new Option(nom, i)));
+      $("tete").innerHTML = "";
+      tetes[s].forEach((t, i) => $("tete").add(new Option(t, i)));
+      $("diametre").value = s === "metrique" ? "8" : "4";
+      tableau(); afficher();
+    }
+    function afficher() {
+      const s = $("systeme").value, creux = $("tete").value === "1", d = $("diametre").value;
+      let texte, detail = "";
+      if (s === "metrique") {
+        const [iso, din, chc] = metrique[d];
+        texte = (creux ? chc : iso) + " mm";
+        if (!creux && din) detail = "Ancienne norme DIN : " + din + " mm";
+        detail = (creux ? "Clé à six pans (Allen) " : "Clé plate, à œil ou douille ") + "pour une vis M" + d + (detail ? ". " + detail : "");
+      } else {
+        const [nom, hex, allen] = pouce[Number(d)];
+        texte = (creux ? allen : hex);
+        detail = (creux ? "Clé à six pans (Allen) " : "Clé plate, à œil ou douille ") + "pour une vis de " + nom + " (clé en pouces)";
+      }
+      $("cle").textContent = texte;
+      $("detail").textContent = detail;
+    }
+    function tableau() {
+      let h;
+      if ($("systeme").value === "metrique") {
+        h = "<tr><th>Vis</th><th>Clé ISO</th><th>Clé DIN</th><th>Six pans creux</th></tr>";
+        Object.entries(metrique).forEach(([d, [i, n, c]]) => { h += "<tr><td>M" + d + "</td><td>" + i + "</td><td>" + (n || "idem") + "</td><td>" + c + "</td></tr>"; });
+      } else {
+        h = "<tr><th>Vis</th><th>Clé hexagonale</th><th>Six pans creux</th></tr>";
+        pouce.forEach(([n, a, b]) => { h += "<tr><td>" + n + "</td><td>" + a + "</td><td>" + b + "</td></tr>"; });
+      }
+      $("tableau").innerHTML = h;
+    }
+    $("systeme").addEventListener("change", remplir);
+    $("diametre").addEventListener("change", afficher);
+    $("tete").addEventListener("change", afficher);
+    remplir();
+  </script>
+</body>
+</html>

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Convertisseur d'unités</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="outils.css">
+</head>
+<body>
+  <main class="carte">
+    <a class="retour" href="index.html">← Tous les outils</a>
+    <h1>Convertisseur d'unités</h1>
+    <p class="intro">Choisissez la grandeur, tapez une valeur : toutes les unités se calculent.</p>
+
+    <div class="cadre cadre-bleu">
+      <label for="grandeur">1. Grandeur</label>
+      <select id="grandeur"></select>
+    </div>
+    <div class="deux">
+      <div class="cadre cadre-orange">
+        <label for="valeur">2. Valeur</label>
+        <input id="valeur" type="number" inputmode="decimal" step="any" value="1">
+      </div>
+      <div class="cadre cadre-violet">
+        <label for="unite">3. Unité</label>
+        <select id="unite"></select>
+      </div>
+    </div>
+
+    <div class="resultat" aria-live="polite">
+      <table id="tableau"></table>
+    </div>
+    <p class="avertissement">Les « ch » sont des chevaux métriques (735,5 W) ; les « hp » sont des chevaux anglo-saxons (745,7 W).</p>
+  </main>
+  <script src="commun.js"></script>
+  <script>
+    // Chaque unité : [nom, combien vaut 1 unité dans l'unité de base]
+    const grandeurs = {
+      "Couple (base : N·m)": [["N·m", 1], ["daN·m", 10], ["kgf·m", 9.80665], ["lbf·ft", 1.3558179], ["lbf·in", 0.1129848], ["kN·m", 1000], ["N·cm", 0.01]],
+      "Pression (base : bar)": [["bar", 1], ["Pa", 1e-5], ["kPa", 0.01], ["MPa", 10], ["psi", 0.0689476], ["kgf/cm²", 0.980665], ["mbar", 0.001], ["mm de colonne d'eau", 0.0000980665]],
+      "Force (base : N)": [["N", 1], ["daN", 10], ["kN", 1000], ["kgf", 9.80665], ["lbf", 4.4482216]],
+      "Longueur (base : mm)": [["mm", 1], ["cm", 10], ["m", 1000], ["pouce (in)", 25.4], ["pied (ft)", 304.8], ["µm", 0.001], ["mil (1/1000 in)", 0.0254]],
+      "Puissance (base : W)": [["W", 1], ["kW", 1000], ["ch (métrique)", 735.49875], ["hp (anglais)", 745.69987]],
+      "Masse (base : kg)": [["kg", 1], ["g", 0.001], ["t", 1000], ["lb", 0.45359237], ["oz", 0.028349523]],
+      "Vitesse (base : m/s)": [["m/s", 1], ["km/h", 1 / 3.6], ["mph", 0.44704], ["m/min", 1 / 60], ["nœud", 0.514444]],
+      "Débit (base : L/min)": [["L/min", 1], ["m³/h", 1000 / 60], ["L/s", 60], ["gpm (US)", 3.785412], ["cm³/min", 0.001]],
+      "Volume (base : L)": [["L", 1], ["cm³", 0.001], ["m³", 1000], ["mL", 0.001], ["gallon US", 3.785412], ["gallon UK", 4.54609]]
+    };
+    const noms = Object.keys(grandeurs);
+    noms.forEach((n) => $("grandeur").add(new Option(n.replace(/ \(base.*\)/, ""), n)));
+
+    function remplirUnites() {
+      $("unite").innerHTML = "";
+      grandeurs[$("grandeur").value].forEach(([nom], i) => $("unite").add(new Option(nom, i)));
+      calculer();
+    }
+    function calculer() {
+      const liste = grandeurs[$("grandeur").value];
+      const base = lire("valeur") * liste[Number($("unite").value)][1];
+      let html = "";
+      liste.forEach(([nom, facteur]) => {
+        const v = base / facteur;
+        const decimales = Math.abs(v) >= 1000 ? 1 : Math.abs(v) >= 1 ? 3 : 6;
+        html += "<tr><td>" + nom + "</td><td>" + fmt(v, decimales).replace(/,?0+$/, "") + "</td></tr>";
+      });
+      $("tableau").innerHTML = html;
+    }
+    $("grandeur").addEventListener("change", remplirUnites);
+    $("unite").addEventListener("change", calculer);
+    $("valeur").addEventListener("input", calculer);
+    remplirUnites();
+  </script>
+</body>
+</html>

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Perçage avant taraudage</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="outils.css">
+</head>
+<body>
+  <main class="carte">
+    <a class="retour" href="index.html">← Tous les outils</a>
+    <h1>Perçage avant taraudage</h1>
+    <p class="intro">Diamètre du foret à utiliser avant de tarauder, et diamètre du trou de passage de la vis.</p>
+
+    <div class="cadre cadre-bleu">
+      <label for="systeme">1. Système</label>
+      <select id="systeme">
+        <option value="metrique">Métrique (ISO)</option>
+        <option value="pouce">Pouce (UNC / UNF)</option>
+      </select>
+    </div>
+    <div class="cadre cadre-orange">
+      <label for="filetage">2. Filetage</label>
+      <select id="filetage"></select>
+    </div>
+
+    <div class="resultat" aria-live="polite">
+      <p class="grand" id="foret">–</p>
+      <p class="moyen" id="foret2"></p>
+      <p class="detail" id="passage"></p>
+    </div>
+
+    <p class="avertissement">
+      Foret pour taraudage à la main ou à la machine dans l'acier ou la fonte (environ 75 % de filet).
+      Dans l'aluminium et les métaux tendres, un foret légèrement plus grand (+0,1 mm) évite de casser le taraud.
+      Trou de passage : série « moyenne » (ISO 273) en métrique, ajustement courant en pouce.
+    </p>
+  </main>
+  <script src="commun.js"></script>
+  <script>
+    // Métrique : [nom, foret de taraudage mm, trou de passage mm (moyen)]
+    const metrique = [
+      ["M3 (pas 0,5)", 2.5, 3.4], ["M4 (pas 0,7)", 3.3, 4.5], ["M5 (pas 0,8)", 4.2, 5.5],
+      ["M6 (pas 1)", 5, 6.6], ["M6 fin (pas 0,75)", 5.2, 6.6],
+      ["M8 (pas 1,25)", 6.8, 9], ["M8 fin (pas 1)", 7, 9],
+      ["M10 (pas 1,5)", 8.5, 11], ["M10 fin (pas 1,25)", 8.8, 11], ["M10 fin (pas 1)", 9, 11],
+      ["M12 (pas 1,75)", 10.2, 13.5], ["M12 fin (pas 1,5)", 10.5, 13.5], ["M12 fin (pas 1,25)", 10.8, 13.5],
+      ["M14 (pas 2)", 12, 15.5], ["M14 fin (pas 1,5)", 12.5, 15.5],
+      ["M16 (pas 2)", 14, 17.5], ["M16 fin (pas 1,5)", 14.5, 17.5],
+      ["M18 (pas 2,5)", 15.5, 20], ["M18 fin (pas 1,5)", 16.5, 20],
+      ["M20 (pas 2,5)", 17.5, 22], ["M20 fin (pas 1,5)", 18.5, 22],
+      ["M22 (pas 2,5)", 19.5, 24], ["M24 (pas 3)", 21, 26], ["M24 fin (pas 2)", 22, 26],
+      ["M27 (pas 3)", 24, 30], ["M30 (pas 3,5)", 26.5, 33], ["M30 fin (pas 2)", 28, 33]
+    ];
+    // Pouce : [nom, foret (texte), diamètre mm, trou de passage mm]
+    const pouce = [
+      ['1/4"-20 UNC', "n° 7", 5.1, 6.7], ['1/4"-28 UNF', "n° 3", 5.3, 6.7],
+      ['5/16"-18 UNC', "lettre F", 6.5, 8.3], ['5/16"-24 UNF', "lettre I", 6.9, 8.3],
+      ['3/8"-16 UNC', '5/16"', 7.94, 9.9], ['3/8"-24 UNF', "lettre Q", 8.5, 9.9],
+      ['7/16"-14 UNC', "lettre U", 9.35, 11.5], ['7/16"-20 UNF', '25/64"', 9.92, 11.5],
+      ['1/2"-13 UNC', '27/64"', 10.72, 13.1], ['1/2"-20 UNF', '29/64"', 11.51, 13.1],
+      ['9/16"-12 UNC', '31/64"', 12.3, 14.7], ['9/16"-18 UNF', '33/64"', 13.1, 14.7],
+      ['5/8"-11 UNC', '17/32"', 13.49, 16.3], ['5/8"-18 UNF', '37/64"', 14.69, 16.3],
+      ['3/4"-10 UNC', '21/32"', 16.67, 19.4], ['3/4"-16 UNF', '11/16"', 17.46, 19.4],
+      ['7/8"-9 UNC', '49/64"', 19.45, 22.6], ['7/8"-14 UNF', '13/16"', 20.64, 22.6],
+      ['1"-8 UNC', '7/8"', 22.23, 26], ['1"-12 UNF', '59/64"', 23.42, 26]
+    ];
+    function remplir() {
+      $("filetage").innerHTML = "";
+      const liste = $("systeme").value === "metrique" ? metrique : pouce;
+      liste.forEach(([nom], i) => $("filetage").add(new Option(nom, i)));
+      $("filetage").value = $("systeme").value === "metrique" ? "5" : "8";
+      afficher();
+    }
+    function afficher() {
+      const i = Number($("filetage").value);
+      if ($("systeme").value === "metrique") {
+        const [nom, f, p] = metrique[i];
+        $("foret").textContent = "Foret de " + fmt(f, 1) + " mm";
+        $("foret2").textContent = "";
+        $("passage").textContent = "Trou de passage de la vis : " + fmt(p, 1) + " mm";
+      } else {
+        const [nom, f, mm, p] = pouce[i];
+        $("foret").textContent = "Foret " + f;
+        $("foret2").textContent = "soit " + fmt(mm, 2) + " mm";
+        $("passage").textContent = "Trou de passage de la vis : " + fmt(p, 1) + " mm";
+      }
+    }
+    $("systeme").addEventListener("change", remplir);
+    $("filetage").addEventListener("change", afficher);
+    remplir();
+  </script>
+</body>
+</html>

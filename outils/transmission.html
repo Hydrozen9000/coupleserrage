@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rapport de transmission</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="outils.css">
+</head>
+<body>
+  <main class="carte">
+    <a class="retour" href="index.html">← Tous les outils</a>
+    <h1>Rapport de transmission</h1>
+    <p class="intro">Engrenages, poulies et courroie, ou pignons et chaîne : vitesse et couple en sortie.</p>
+
+    <div class="cadre cadre-bleu">
+      <label for="type">1. Type de transmission</label>
+      <select id="type">
+        <option value="0.97">Engrenages (nombre de dents)</option>
+        <option value="0.95">Poulies et courroie (diamètres)</option>
+        <option value="0.96">Pignons et chaîne (nombre de dents)</option>
+      </select>
+    </div>
+
+    <h2>Premier étage</h2>
+    <div class="deux">
+      <div class="cadre cadre-orange">
+        <label for="z1" id="l-z1">Menant (dents)</label>
+        <input id="z1" type="number" inputmode="decimal" step="any" min="1" value="20">
+      </div>
+      <div class="cadre cadre-violet">
+        <label for="z2" id="l-z2">Mené (dents)</label>
+        <input id="z2" type="number" inputmode="decimal" step="any" min="1" value="60">
+      </div>
+    </div>
+
+    <h2>Deuxième étage (facultatif)</h2>
+    <div class="deux">
+      <div class="cadre cadre-orange">
+        <label for="z3" id="l-z3">Menant (dents)</label>
+        <input id="z3" type="number" inputmode="decimal" step="any" min="0" value="0">
+      </div>
+      <div class="cadre cadre-violet">
+        <label for="z4" id="l-z4">Mené (dents)</label>
+        <input id="z4" type="number" inputmode="decimal" step="any" min="0" value="0">
+      </div>
+    </div>
+    <p class="intro" style="margin:4px 0 0;font-size:.8rem">Laissez 0 s'il n'y a qu'un seul étage.</p>
+
+    <div class="deux">
+      <div class="cadre cadre-turquoise">
+        <label for="vitesse">2. Vitesse d'entrée (tr/min)</label>
+        <input id="vitesse" type="number" inputmode="decimal" step="any" min="0" value="1500">
+      </div>
+      <div class="cadre cadre-rose">
+        <label for="couple">3. Couple d'entrée (N·m)</label>
+        <input id="couple" type="number" inputmode="decimal" step="any" min="0" value="10">
+      </div>
+    </div>
+
+    <div class="resultat" aria-live="polite">
+      <p class="grand"><span id="rapport">0</span></p>
+      <p class="moyen">Vitesse de sortie : <span id="sortie">0</span> tr/min</p>
+      <p class="moyen">Couple de sortie : <span id="csortie">0</span> N·m</p>
+      <p class="detail" id="detail"></p>
+    </div>
+    <p class="avertissement">
+      Rapport = mené ÷ menant. Au-dessus de 1, la sortie tourne plus lentement mais avec plus de couple (réducteur) ;
+      en dessous de 1, elle tourne plus vite avec moins de couple (multiplicateur).
+      Le rendement par étage est estimé : engrenages 97 %, courroie 95 %, chaîne 96 %.
+    </p>
+  </main>
+  <script src="commun.js"></script>
+  <script>
+    function calculer() {
+      const poulies = $("type").selectedIndex === 1;
+      const unite = poulies ? "(diamètre, mm)" : "(dents)";
+      $("l-z1").textContent = "Menant " + unite; $("l-z3").textContent = "Menant " + unite;
+      $("l-z2").textContent = "Mené " + unite; $("l-z4").textContent = "Mené " + unite;
+
+      const rendement = Number($("type").value);
+      const z1 = lire("z1"), z2 = lire("z2"), z3 = lire("z3"), z4 = lire("z4");
+      const deuxEtages = z3 > 0 && z4 > 0;
+      const etages = deuxEtages ? 2 : 1;
+      const rapport = (z2 / z1) * (deuxEtages ? z4 / z3 : 1);
+
+      $("rapport").textContent = rapport >= 1
+        ? "Réduction 1 : " + fmt(rapport, 2)
+        : "Multiplication 1 : " + fmt(1 / rapport, 2);
+      $("sortie").textContent = fmt(lire("vitesse") / rapport, 0);
+      $("csortie").textContent = fmt(lire("couple") * rapport * Math.pow(rendement, etages), 1);
+
+      // Les engrenages extérieurs inversent le sens à chaque étage ; courroie et chaîne gardent le sens
+      const inverse = $("type").selectedIndex === 0 && etages % 2 === 1;
+      $("detail").textContent = "Rapport " + fmt(rapport, 3) + " · rendement " + Math.round(Math.pow(rendement, etages) * 100) +
+        " % · la sortie tourne " + (inverse ? "dans le sens contraire de l'entrée" : "dans le même sens que l'entrée");
+    }
+    document.querySelectorAll("input, select").forEach((e) => e.addEventListener("input", calculer));
+    calculer();
+  </script>
+</body>
+</html>

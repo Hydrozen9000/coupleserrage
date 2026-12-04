@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vitesse de coupe et rotation d'un foret</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="outils.css">
+</head>
+<body>
+  <main class="carte">
+    <a class="retour" href="index.html">← Tous les outils</a>
+    <h1>Vitesse de coupe d'un foret</h1>
+    <p class="intro">Choisissez le matériau et le diamètre du foret : la vitesse de rotation s'affiche.</p>
+
+    <div class="cadre cadre-bleu">
+      <label for="matiere">1. Matériau à percer</label>
+      <select id="matiere"></select>
+    </div>
+    <div class="cadre cadre-orange">
+      <label for="outil">2. Type de foret</label>
+      <select id="outil">
+        <option value="1">Acier rapide (HSS)</option>
+        <option value="3">Carbure monobloc</option>
+      </select>
+    </div>
+    <div class="cadre cadre-violet">
+      <label for="diametre">3. Diamètre du foret (mm)</label>
+      <input id="diametre" type="number" inputmode="decimal" step="any" min="0.5" value="8">
+    </div>
+
+    <div class="resultat" aria-live="polite">
+      <p class="grand"><span id="tours">0</span> tr/min</p>
+      <p class="moyen">Avance : <span id="avance">0</span> mm/tr</p>
+      <p class="detail" id="detail"></p>
+    </div>
+
+    <h2>Et dans l'autre sens</h2>
+    <div class="cadre cadre-turquoise">
+      <label for="regime">Vitesse de ma perceuse (tr/min)</label>
+      <input id="regime" type="number" inputmode="decimal" step="any" min="1" value="1000">
+    </div>
+    <p class="resultat" id="inverse" style="margin-top:12px"></p>
+
+    <p class="avertissement">
+      Valeurs indicatives pour un foret en bon état avec arrosage ou huile de coupe.
+      Réduisez la vitesse pour les grands diamètres, les perçages profonds, et sur une perceuse portative.
+      Formule : N = 1000 × Vc ÷ (π × D).
+    </p>
+  </main>
+  <script src="commun.js"></script>
+  <script>
+    // Matériau : [nom, Vc mini, Vc maxi (m/min, foret HSS), avance en fraction du diamètre]
+    const matieres = [
+      ["Acier doux (S235, E24)", 25, 35, 0.02],
+      ["Acier mi-dur (C45, XC48)", 18, 25, 0.018],
+      ["Acier allié ou traité", 10, 18, 0.015],
+      ["Acier inoxydable", 8, 12, 0.012],
+      ["Fonte grise", 20, 30, 0.022],
+      ["Aluminium et alliages", 60, 100, 0.03],
+      ["Laiton", 40, 60, 0.03],
+      ["Cuivre", 30, 40, 0.025],
+      ["Bronze", 25, 35, 0.025],
+      ["Plastiques (PVC, PA…)", 30, 50, 0.025]
+    ];
+    matieres.forEach(([nom], i) => $("matiere").add(new Option(nom, i)));
+
+    function calculer() {
+      const [nom, vmin, vmax, av] = matieres[Number($("matiere").value)];
+      const k = Number($("outil").value);
+      const vc = ((vmin + vmax) / 2) * k;
+      const d = lire("diametre");
+      const n = (1000 * vc) / (Math.PI * d);
+      $("tours").textContent = fmt(Math.round(n / 10) * 10, 0);
+      $("avance").textContent = fmt(av * d * (k === 3 ? 0.6 : 1), 2);
+      $("detail").textContent = "Vitesse de coupe : " + fmt(vc, 0) + " m/min (de " + fmt(vmin * k, 0) + " à " + fmt(vmax * k, 0) + ")";
+      const v = (Math.PI * d * lire("regime")) / 1000;
+      $("inverse").textContent = "À " + fmt(lire("regime"), 0) + " tr/min avec un foret de " + fmt(d, 1) + " mm, la vitesse de coupe est de " + fmt(v, 1) + " m/min.";
+    }
+    ["matiere", "outil"].forEach((id) => $(id).addEventListener("change", calculer));
+    ["diametre", "regime"].forEach((id) => $(id).addEventListener("input", calculer));
+    calculer();
+  </script>
+</body>
+</html>

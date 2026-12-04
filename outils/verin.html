@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Force d'un vérin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="outils.css">
+</head>
+<body>
+  <main class="carte">
+    <a class="retour" href="index.html">← Tous les outils</a>
+    <h1>Pression et force d'un vérin</h1>
+    <p class="intro">Hydraulique ou pneumatique : la force à la poussée et à la traction, et le volume d'huile ou d'air.</p>
+
+    <div class="cadre cadre-bleu">
+      <label for="type">1. Type de vérin</label>
+      <select id="type">
+        <option value="hyd">Hydraulique (huile)</option>
+        <option value="pneu">Pneumatique (air)</option>
+      </select>
+    </div>
+    <div class="deux">
+      <div class="cadre cadre-orange">
+        <label for="alesage">2. Alésage D (mm)</label>
+        <input id="alesage" type="number" inputmode="decimal" step="any" min="1" value="50">
+      </div>
+      <div class="cadre cadre-violet">
+        <label for="tige">3. Tige d (mm)</label>
+        <input id="tige" type="number" inputmode="decimal" step="any" min="0" value="28">
+      </div>
+    </div>
+    <div class="deux">
+      <div class="cadre cadre-rose">
+        <label for="pression">4. Pression (bar)</label>
+        <input id="pression" type="number" inputmode="decimal" step="any" min="0" value="150">
+      </div>
+      <div class="cadre cadre-turquoise">
+        <label for="course">5. Course (mm)</label>
+        <input id="course" type="number" inputmode="decimal" step="any" min="0" value="200">
+      </div>
+    </div>
+
+    <div class="resultat" aria-live="polite">
+      <p class="grand">Poussée : <span id="poussee">0</span> daN</p>
+      <p class="moyen">Traction : <span id="traction">0</span> daN</p>
+      <p class="detail" id="detail"></p>
+    </div>
+
+    <h2>Quelle pression pour lever une charge ?</h2>
+    <div class="cadre cadre-jaune">
+      <label for="charge">Charge à pousser (kg)</label>
+      <input id="charge" type="number" inputmode="decimal" step="any" min="0" value="1000">
+    </div>
+    <p class="resultat" id="besoin" style="margin-top:12px"></p>
+
+    <p class="avertissement">
+      Force théorique = pression × surface. La force utile tient compte d'un rendement estimé
+      (hydraulique 90 %, pneumatique 85 %) à cause des frottements. 1 bar = 10 N/cm² ; 1 daN ≈ 1 kg.
+      Pour une charge suspendue ou une pièce de sécurité, respectez les consignes du constructeur et prévoyez une marge.
+    </p>
+  </main>
+  <script src="commun.js"></script>
+  <script>
+    const mm2 = (d) => (Math.PI / 4) * d * d; // surface en mm²
+
+    $("type").addEventListener("change", () => {
+      $("pression").value = $("type").value === "hyd" ? 150 : 6;
+      calculer();
+    });
+
+    function calculer() {
+      const rendement = $("type").value === "hyd" ? 0.9 : 0.85;
+      const D = lire("alesage"), d = lire("tige"), p = lire("pression"), c = lire("course");
+      const sPoussee = mm2(D);              // mm²
+      const sTraction = mm2(D) - mm2(d);    // mm²
+      // 1 bar = 0,1 N/mm², donc F(N) = 0,1 × p × S
+      const fPoussee = 0.1 * p * sPoussee * rendement;
+      const fTraction = 0.1 * p * sTraction * rendement;
+      $("poussee").textContent = fmt(fPoussee / 10, 0);
+      $("traction").textContent = fmt(fTraction / 10, 0);
+
+      const volPoussee = (sPoussee * c) / 1e6;  // litres (1 L = 10⁶ mm³)
+      const volTraction = (sTraction * c) / 1e6;
+      $("detail").textContent =
+        "Poussée théorique " + fmt(0.1 * p * sPoussee / 10, 0) + " daN · volume pour une sortie de tige " + fmt(volPoussee, 3) +
+        " L · pour une rentrée " + fmt(volTraction, 3) + " L" +
+        (d >= D ? " · attention : la tige est plus grosse que l'alésage" : "");
+
+      // Pression nécessaire pour pousser la charge (1 kg ≈ 9,81 N)
+      const besoin = (lire("charge") * 9.80665) / (0.1 * sPoussee * rendement);
+      $("besoin").textContent = "Pour pousser " + fmt(lire("charge"), 0) + " kg avec ce vérin : environ " + fmt(besoin, 1) + " bar.";
+    }
+    document.querySelectorAll("input").forEach((e) => e.addEventListener("input", calculer));
+    calculer();
+  </script>
+</body>
+</html>
