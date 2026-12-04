@@ -7,7 +7,7 @@
 const path = require("path");
 const { chromium } = require("playwright");
 
-const racine = "file://" + path.resolve(__dirname, "..") + "/";
+const racine = process.env.SITE || ("file://" + path.resolve(__dirname, "..") + "/");
 const nombre = (t) => Number(String(t).replace(/\s/g, "").replace(",", ".").match(/-?\d+(\.\d+)?(e-?\d+)?/i)[0]);
 
 const resultats = [];
