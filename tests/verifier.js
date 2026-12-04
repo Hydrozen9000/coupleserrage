@@ -98,6 +98,22 @@ function verifier(nom, obtenu, attendu, tolerance = 0.01) {
     await p.close();
   }
 
+  // ---- 3 bis. Clés en pouces : ASME B18.2.1 (vis) et B18.2.2 (écrous), lues sur AmesWeb et Engineering ToolBox ----
+  {
+    const p = await ouvrir("outils/cle-douille.html");
+    await p.selectOption("#systeme", "pouce");
+    const vis = ['7/16"', '1/2"', '9/16"', '5/8"', '3/4"', '13/16"', '15/16"', '1-1/8"', '1-5/16"', '1-1/2"'];
+    const ecrou = ['7/16"', '1/2"', '9/16"', '11/16"', '3/4"', '7/8"', '15/16"', '1-1/8"', '1-5/16"', '1-1/2"'];
+    for (let i = 0; i < 10; i++) {
+      await p.selectOption("#diametre", String(i));
+      await p.selectOption("#tete", "0");
+      verifier("Clé vis hexagonale, diamètre n° " + i, await p.innerText("#cle"), vis[i]);
+      await p.selectOption("#tete", "1");
+      verifier("Clé écrou hexagonal, diamètre n° " + i, await p.innerText("#cle"), ecrou[i]);
+    }
+    await p.close();
+  }
+
   // ---- 4. Perçage avant taraudage : diamètre du filet moins le pas (règle générale) ----
   {
     const p = await ouvrir("outils/percage-taraudage.html");
