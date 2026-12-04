@@ -27,10 +27,11 @@ const pouce = [
 
 // Contrainte d'épreuve (MPa) de chaque classe de qualité : c'est la valeur
 // utilisée par les tableaux de couples publiés (ISO 898-1 et SAE J429).
+// La classe 8.8 passe de 580 à 600 MPa au-dessus de M16.
 // Pour l'inox (ISO 3506), on prend la limite d'élasticité Rp0,2.
 const classes = {
   metrique: {
-    "4.6": () => 225, "5.8": () => 380, "8.8": () => 580,
+    "4.6": () => 225, "5.8": () => 380, "8.8": (d) => (d <= 16 ? 580 : 600),
     "10.9": () => 830, "12.9": () => 970,
     "A2-70 (inox)": () => 450, "A4-80 (inox)": () => 600
   },
