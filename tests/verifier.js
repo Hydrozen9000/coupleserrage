@@ -111,6 +111,13 @@ function verifier(nom, obtenu, attendu, tolerance = 0.01) {
       await p.selectOption("#tete", "1");
       verifier("Clé écrou hexagonal, diamètre n° " + i, await p.innerText("#cle"), ecrou[i]);
     }
+    // Six pans creux (ASME B18.3, taille J lue sur AmesWeb ; le 9/16" n'existe pas dans la norme)
+    const creux = ['3/16"', '1/4"', '5/16"', '3/8"', '3/8"', "–", '1/2"', '5/8"', '3/4"', '3/4"'];
+    for (let i = 0; i < 10; i++) {
+      await p.selectOption("#diametre", String(i));
+      await p.selectOption("#tete", "2");
+      verifier("Clé six pans creux, diamètre n° " + i, await p.innerText("#cle"), creux[i]);
+    }
     await p.close();
   }
 

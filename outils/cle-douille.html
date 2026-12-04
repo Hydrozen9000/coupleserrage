@@ -56,7 +56,7 @@
     // La vis et l'écrou ont la même ouverture, sauf à 7/16" et 9/16".
     const pouce = [
       ['1/4"', '7/16"', '7/16"', '3/16"'], ['5/16"', '1/2"', '1/2"', '1/4"'], ['3/8"', '9/16"', '9/16"', '5/16"'],
-      ['7/16"', '5/8"', '11/16"', '3/8"'], ['1/2"', '3/4"', '3/4"', '3/8"'], ['9/16"', '13/16"', '7/8"', '1/2"'],
+      ['7/16"', '5/8"', '11/16"', '3/8"'], ['1/2"', '3/4"', '3/4"', '3/8"'], ['9/16"', '13/16"', '7/8"', '–'],
       ['5/8"', '15/16"', '15/16"', '1/2"'], ['3/4"', '1-1/8"', '1-1/8"', '5/8"'], ['7/8"', '1-5/16"', '1-5/16"', '3/4"'], ['1"', '1-1/2"', '1-1/2"', '3/4"']
     ];
     const tetes = {
@@ -87,6 +87,7 @@
         texte = creux ? allen : t === "1" ? ecrou : vis;
         detail = (creux ? "Clé à six pans (Allen) " : "Clé plate, à œil ou douille ") + "pour " + (t === "1" ? "un écrou" : "une vis") + " de " + nom + " (clé en pouces)";
       }
+      if (texte === "–") detail = "Ce diamètre n'existe pas en vis à six pans creux dans la norme ASME B18.3.";
       $("cle").textContent = texte;
       $("detail").textContent = detail;
     }
