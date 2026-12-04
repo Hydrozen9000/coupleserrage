@@ -52,15 +52,16 @@
       18: [27, null, 14], 20: [30, null, 17], 22: [34, 32, 17], 24: [36, null, 19],
       27: [41, null, 19], 30: [46, null, 22]
     };
-    // Pouce : [nom, clé tête hexagonale (en pouces, texte), six pans creux (en pouces, texte)]
+    // Pouce : [nom, clé vis hexagonale (ASME B18.2.1), clé écrou hexagonal (ASME B18.2.2), six pans creux]
+    // La vis et l'écrou ont la même ouverture, sauf à 7/16" et 9/16".
     const pouce = [
-      ['1/4"', '7/16"', '3/16"'], ['5/16"', '1/2"', '1/4"'], ['3/8"', '9/16"', '5/16"'],
-      ['7/16"', '5/8"', '3/8"'], ['1/2"', '3/4"', '3/8"'], ['9/16"', '13/16"', '1/2"'],
-      ['5/8"', '15/16"', '1/2"'], ['3/4"', '1-1/8"', '5/8"'], ['7/8"', '1-5/16"', '3/4"'], ['1"', '1-1/2"', '3/4"']
+      ['1/4"', '7/16"', '7/16"', '3/16"'], ['5/16"', '1/2"', '1/2"', '1/4"'], ['3/8"', '9/16"', '9/16"', '5/16"'],
+      ['7/16"', '5/8"', '11/16"', '3/8"'], ['1/2"', '3/4"', '3/4"', '3/8"'], ['9/16"', '13/16"', '7/8"', '–'],
+      ['5/8"', '15/16"', '15/16"', '1/2"'], ['3/4"', '1-1/8"', '1-1/8"', '5/8"'], ['7/8"', '1-5/16"', '1-5/16"', '3/4"'], ['1"', '1-1/2"', '1-1/2"', '3/4"']
     ];
     const tetes = {
       metrique: ["Hexagonale (vis H) ou écrou", "Six pans creux (CHC)"],
-      pouce: ["Hexagonale (vis H) ou écrou", "Six pans creux (clé Allen)"]
+      pouce: ["Vis à tête hexagonale", "Écrou hexagonal", "Six pans creux (clé Allen)"]
     };
 
     function remplir() {
@@ -74,7 +75,7 @@
       tableau(); afficher();
     }
     function afficher() {
-      const s = $("systeme").value, creux = $("tete").value === "1", d = $("diametre").value;
+      const s = $("systeme").value, t = $("tete").value, creux = s === "metrique" ? t === "1" : t === "2", d = $("diametre").value;
       let texte, detail = "";
       if (s === "metrique") {
         const [iso, din, chc] = metrique[d];
@@ -82,10 +83,11 @@
         if (!creux && din) detail = "Ancienne norme DIN : " + din + " mm";
         detail = (creux ? "Clé à six pans (Allen) " : "Clé plate, à œil ou douille ") + "pour une vis M" + d + (detail ? ". " + detail : "");
       } else {
-        const [nom, hex, allen] = pouce[Number(d)];
-        texte = (creux ? allen : hex);
-        detail = (creux ? "Clé à six pans (Allen) " : "Clé plate, à œil ou douille ") + "pour une vis de " + nom + " (clé en pouces)";
+        const [nom, vis, ecrou, allen] = pouce[Number(d)];
+        texte = creux ? allen : t === "1" ? ecrou : vis;
+        detail = (creux ? "Clé à six pans (Allen) " : "Clé plate, à œil ou douille ") + "pour " + (t === "1" ? "un écrou" : "une vis") + " de " + nom + " (clé en pouces)";
       }
+      if (texte === "–") detail = "Ce diamètre n'existe pas en vis à six pans creux dans la norme ASME B18.3.";
       $("cle").textContent = texte;
       $("detail").textContent = detail;
     }
@@ -95,8 +97,8 @@
         h = "<tr><th>Vis</th><th>Clé ISO</th><th>Clé DIN</th><th>Six pans creux</th></tr>";
         Object.entries(metrique).forEach(([d, [i, n, c]]) => { h += "<tr><td>M" + d + "</td><td>" + i + "</td><td>" + (n || "idem") + "</td><td>" + c + "</td></tr>"; });
       } else {
-        h = "<tr><th>Vis</th><th>Clé hexagonale</th><th>Six pans creux</th></tr>";
-        pouce.forEach(([n, a, b]) => { h += "<tr><td>" + n + "</td><td>" + a + "</td><td>" + b + "</td></tr>"; });
+        h = "<tr><th>Diamètre</th><th>Clé vis hexagonale</th><th>Clé écrou</th><th>Six pans creux</th></tr>";
+        pouce.forEach(([n, a, e, b]) => { h += "<tr><td>" + n + "</td><td>" + a + "</td><td>" + e + "</td><td>" + b + "</td></tr>"; });
       }
       $("tableau").innerHTML = h;
     }

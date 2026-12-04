@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Formules hydraulique électricité puissance</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="outils.css">
+</head>
+<body>
+  <main class="carte">
+    <a class="retour" href="index.html">← Tous les outils</a>
+    <h1>Formules de mécanique</h1>
+    <p class="intro">Hydraulique, électricité et puissance mécanique. Pour chaque formule, choisissez ce que vous cherchez, remplissez le reste : le résultat se calcule, dans l'unité de votre choix.</p>
+
+    <h2>Rappel : unité SI et unités usuelles</h2>
+    <div class="defile"><table>
+      <tr><th>Grandeur</th><th>Symbole</th><th>Unité SI</th><th>Unités usuelles</th></tr>
+      <tr><td>Pression</td><td>p</td><td>Pa</td><td>bar (1 bar = 100 000 Pa), psi</td></tr>
+      <tr><td>Débit</td><td>Q</td><td>m³/s</td><td>L/min, m³/h</td></tr>
+      <tr><td>Force</td><td>F</td><td>N</td><td>daN, kgf</td></tr>
+      <tr><td>Couple</td><td>C</td><td>N·m</td><td>daN·m, lbf·ft</td></tr>
+      <tr><td>Vitesse de rotation</td><td>ω</td><td>rad/s</td><td>tr/min</td></tr>
+      <tr><td>Puissance</td><td>P</td><td>W</td><td>kW, ch (cheval)</td></tr>
+      <tr><td>Tension</td><td>U</td><td>V</td><td>mV, kV</td></tr>
+      <tr><td>Intensité</td><td>I</td><td>A</td><td>mA, kA</td></tr>
+      <tr><td>Résistance</td><td>R</td><td>Ω</td><td>mΩ, kΩ, MΩ</td></tr>
+    </table></div>
+
+    <div id="blocs"></div>
+
+    <p class="avertissement">
+      Formules théoriques, sans pertes sauf mention contraire. Pour une installation réelle, tenez compte du rendement,
+      des frottements et des règles de sécurité (électricité : habilitation obligatoire).
+    </p>
+  </main>
+  <script src="commun.js"></script>
+  <script>
+    // ---------- Les unités : [nom, combien vaut 1 unité en unité SI] ----------
+    const U = {
+      pression: [["bar", 1e5], ["Pa", 1], ["kPa", 1e3], ["MPa", 1e6], ["psi", 6894.757]],
+      debit: [["L/min", 1 / 60000], ["m³/s", 1], ["L/s", 1e-3], ["m³/h", 1 / 3600], ["cm³/s", 1e-6], ["gpm (US)", 6.30902e-5]],
+      puissance: [["kW", 1e3], ["W", 1], ["MW", 1e6], ["ch (métrique)", 735.49875], ["hp (anglais)", 745.69987]],
+      section: [["cm²", 1e-4], ["m²", 1], ["mm²", 1e-6]],
+      vitesse: [["m/s", 1], ["km/h", 1 / 3.6], ["m/min", 1 / 60], ["mm/s", 1e-3]],
+      force: [["N", 1], ["daN", 10], ["kN", 1e3], ["kgf", 9.80665]],
+      cylindree: [["cm³/tr", 1e-6], ["m³/tr", 1], ["L/tr", 1e-3]],
+      rotation: [["tr/min", 1 / 60], ["tr/s", 1]],
+      rendement: [["%", 0.01], ["sans unité (0 à 1)", 1]],
+      couple: [["N·m", 1], ["daN·m", 10], ["kgf·m", 9.80665], ["lbf·ft", 1.3558179]],
+      angulaire: [["tr/min", 2 * Math.PI / 60], ["rad/s", 1], ["tr/s", 2 * Math.PI]],
+      tension: [["V", 1], ["mV", 1e-3], ["kV", 1e3]],
+      intensite: [["A", 1], ["mA", 1e-3], ["kA", 1e3]],
+      resistance: [["Ω", 1], ["mΩ", 1e-3], ["kΩ", 1e3], ["MΩ", 1e6]],
+      cos: [["sans unité (0 à 1)", 1]]
+    };
+
+    // ---------- Les formules : résultat = k × variable2 × variable3 × … ----------
+    // Chaque variable : [id, nom, famille d'unités, valeur par défaut, numéro d'unité par défaut]
+    const blocs = [
+      { section: "Hydraulique", couleur: "bleu", titre: "Puissance hydraulique", relation: "P = p × Q", k: 1, inconnue: 0,
+        vars: [["P", "Puissance P", "puissance", 10, 0], ["p", "Pression p", "pression", 150, 0], ["Q", "Débit Q", "debit", 40, 0]],
+        astuce: "Repère : P (kW) = p (bar) × Q (L/min) ÷ 600" },
+      { couleur: "orange", titre: "Débit dans un tuyau ou un vérin", relation: "Q = S × v", k: 1, inconnue: 0,
+        vars: [["Q", "Débit Q", "debit", 40, 0], ["S", "Section S", "section", 19.6, 0], ["v", "Vitesse v", "vitesse", 0.34, 0]],
+        astuce: "S est la section de passage du fluide (π × D² ÷ 4)." },
+      { couleur: "violet", titre: "Force d'un vérin", relation: "F = p × S", k: 1, inconnue: 0,
+        vars: [["F", "Force F", "force", 0, 1], ["p", "Pression p", "pression", 150, 0], ["S", "Section S", "section", 19.6, 0]],
+        astuce: "Force théorique, sans frottements ni pertes." },
+      { couleur: "rose", titre: "Débit d'une pompe", relation: "Q = cylindrée × vitesse × rendement volumétrique", k: 1, inconnue: 0,
+        vars: [["Q", "Débit Q", "debit", 0, 0], ["c", "Cylindrée", "cylindree", 20, 0], ["n", "Vitesse de rotation", "rotation", 1500, 0], ["r", "Rendement volumétrique", "rendement", 95, 0]],
+        astuce: "Le rendement volumétrique d'une pompe à engrenages est d'environ 90 à 95 %." },
+
+      { section: "Électricité", couleur: "turquoise", titre: "Loi d'Ohm", relation: "U = R × I", k: 1, inconnue: 0,
+        vars: [["U", "Tension U", "tension", 0, 0], ["R", "Résistance R", "resistance", 10, 0], ["I", "Intensité I", "intensite", 2, 0]],
+        astuce: "La tension est en volts (V), l'intensité en ampères (A), la résistance en ohms (Ω)." },
+      { couleur: "jaune", titre: "Puissance en courant continu", relation: "P = U × I", k: 1, inconnue: 0,
+        vars: [["P", "Puissance P", "puissance", 0, 1], ["U", "Tension U", "tension", 12, 0], ["I", "Intensité I", "intensite", 5, 0]],
+        astuce: "Autres formes : P = R × I² et P = U² ÷ R." },
+      { couleur: "bleu", titre: "Puissance en monophasé (courant alternatif)", relation: "P = U × I × cos φ", k: 1, inconnue: 0,
+        vars: [["P", "Puissance active P", "puissance", 0, 1], ["U", "Tension U", "tension", 230, 0], ["I", "Intensité I", "intensite", 10, 0], ["c", "Facteur de puissance cos φ", "cos", 0.85, 0]],
+        astuce: "Pour un moteur, cos φ est souvent entre 0,75 et 0,9 (indiqué sur la plaque signalétique)." },
+      { couleur: "orange", titre: "Puissance en triphasé", relation: "P = √3 × U × I × cos φ", k: Math.sqrt(3), inconnue: 0,
+        vars: [["P", "Puissance active P", "puissance", 0, 1], ["U", "Tension entre phases U", "tension", 400, 0], ["I", "Intensité I", "intensite", 10, 0], ["c", "Facteur de puissance cos φ", "cos", 0.85, 0]],
+        astuce: "U est la tension entre deux phases (400 V sur le réseau triphasé courant)." },
+
+      { section: "Puissance mécanique", couleur: "violet", titre: "Puissance d'un arbre qui tourne", relation: "P = C × ω   (ω = 2π × n ÷ 60)", k: 1, inconnue: 0,
+        vars: [["P", "Puissance P", "puissance", 0, 0], ["C", "Couple C", "couple", 100, 0], ["w", "Vitesse de rotation n", "angulaire", 1500, 0]],
+        astuce: "Repère : P (kW) = C (N·m) × n (tr/min) ÷ 9549" },
+      { couleur: "rose", titre: "Puissance d'une force qui avance", relation: "P = F × v", k: 1, inconnue: 0,
+        vars: [["P", "Puissance P", "puissance", 0, 0], ["F", "Force F", "force", 2000, 0], ["v", "Vitesse v", "vitesse", 1.5, 0]],
+        astuce: "Par exemple, la puissance pour lever une charge : F est le poids en newtons (kg × 9,81)." }
+    ];
+
+    // ---------- L'affichage ----------
+    function chiffres(v) {
+      if (!isFinite(v)) return "–";
+      if (v === 0) return "0";
+      const n = Number(v.toPrecision(4));
+      return n.toLocaleString("fr-FR", { maximumFractionDigits: 10, useGrouping: true }).replace(/ | /g, " ");
+    }
+
+    const racine = $("blocs");
+    blocs.forEach((b, bi) => {
+      if (b.section) racine.insertAdjacentHTML("beforeend", "<h2 style='margin-top:28px;font-size:1.1rem'>" + b.section + "</h2>");
+      let h = '<div class="cadre cadre-' + b.couleur + '" id="b' + bi + '"><label>' + b.titre + "</label>";
+      h += '<p style="margin:4px 0 8px;font-weight:bold;font-size:1.05rem">' + b.relation + "</p>";
+      h += '<label for="q' + bi + '" style="font-weight:normal">Je cherche :</label><select id="q' + bi + '">';
+      b.vars.forEach((v, i) => (h += '<option value="' + i + '"' + (i === b.inconnue ? " selected" : "") + ">" + v[1] + "</option>"));
+      h += "</select>";
+      b.vars.forEach((v, i) => {
+        h += '<div class="deux" style="margin-top:8px"><div><label for="v' + bi + "_" + i + '" style="font-weight:normal">' + v[1] + '</label>' +
+          '<input id="v' + bi + "_" + i + '" type="text" inputmode="decimal" value="' + (v[3] || "") + '"></div>' +
+          '<div><label for="u' + bi + "_" + i + '" style="font-weight:normal">Unité</label><select id="u' + bi + "_" + i + '">';
+        U[v[2]].forEach(([nom], j) => (h += '<option value="' + j + '"' + (j === v[4] ? " selected" : "") + ">" + nom + "</option>"));
+        h += "</select></div></div>";
+      });
+      h += '<p class="detail" style="color:#555">' + b.astuce + '</p>';
+      h += '<p class="resultat" style="margin-top:10px;padding:10px" id="r' + bi + '" aria-live="polite"></p></div>';
+      racine.insertAdjacentHTML("beforeend", h);
+    });
+
+    function calculer(bi) {
+      const b = blocs[bi];
+      const cherche = Number($("q" + bi).value);
+      const si = b.vars.map((v, i) => {
+        const f = U[v[2]][Number($("u" + bi + "_" + i).value)][1];
+        return Number(String($("v" + bi + "_" + i).value).replace(/\s/g, "").replace(",", ".")) * f;
+      });
+      // Les champs : on grise la variable cherchée
+      b.vars.forEach((v, i) => ($("v" + bi + "_" + i).readOnly = i === cherche));
+      // Le résultat : variable 0 = k × produit des autres
+      const autres = b.vars.map((_, i) => i).filter((i) => i > 0);
+      let resultatSI;
+      if (cherche === 0) {
+        resultatSI = b.k * autres.reduce((p, i) => p * si[i], 1);
+      } else {
+        const reste = autres.filter((i) => i !== cherche).reduce((p, i) => p * si[i], 1);
+        resultatSI = si[0] / (b.k * reste);
+      }
+      const v = b.vars[cherche];
+      const unite = U[v[2]][Number($("u" + bi + "_" + cherche).value)];
+      const champ = $("v" + bi + "_" + cherche);
+      const ok = isFinite(resultatSI);
+      champ.value = ok ? chiffres(resultatSI / unite[1]) : "";
+      const siNom = { puissance: "W", pression: "Pa", debit: "m³/s", section: "m²", vitesse: "m/s", force: "N", cylindree: "m³/tr", rotation: "tr/s",
+        rendement: "", couple: "N·m", angulaire: "rad/s", tension: "V", intensite: "A", resistance: "Ω", cos: "" }[v[2]];
+      $("r" + bi).textContent = ok
+        ? v[1] + " = " + chiffres(resultatSI / unite[1]) + " " + unite[0] + (siNom && unite[0] !== siNom ? "  (soit " + chiffres(resultatSI) + " " + siNom + ")" : "")
+        : "Remplissez les autres champs avec des valeurs différentes de zéro.";
+    }
+    blocs.forEach((b, bi) => {
+      $("b" + bi).addEventListener("input", (e) => { if (e.target.id !== "q" + bi) calculer(bi); });
+      $("b" + bi).addEventListener("change", (e) => {
+        if (e.target.id === "q" + bi) {
+          // on vide la nouvelle variable cherchée et on remet une valeur dans l'ancienne
+          b.vars.forEach((v, i) => { if (i !== Number(e.target.value) && !$("v" + bi + "_" + i).value) $("v" + bi + "_" + i).value = v[3] || 1; });
+        }
+        calculer(bi);
+      });
+      calculer(bi);
+    });
+  </script>
+</body>
+</html>

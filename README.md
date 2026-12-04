@@ -33,5 +33,10 @@ Valeurs recoupées avec les tableaux usuels : sections M8, M10, M12 et 1/2"-13 U
 
 Un menu (`outils/index.html`) donne accès à : table des couples à imprimer, choix de clé ou de douille,
 perçage avant taraudage, vitesse de coupe d'un foret, rapport de transmission, force d'un vérin,
-convertisseur d'unités et fiche de contrôle à cocher et imprimer.
+formules (hydraulique, électricité, puissance mécanique), convertisseur d'unités et fiche de contrôle à cocher et imprimer.
 Les valeurs sont indicatives : se référer à la documentation du fabricant pour les pièces de sécurité.
+
+## Vérification des résultats
+
+- `node tests/verifier.js` ouvre chaque page dans un navigateur et compare les résultats à des valeurs de référence recalculées autrement (nécessite Playwright).
+- L'agent `verificateur-resultats` (`.claude/agents/`) lance ces tests, relit les tables de valeurs et signale les erreurs. Il ne modifie rien.
