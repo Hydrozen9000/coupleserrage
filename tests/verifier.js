@@ -122,6 +122,13 @@ function verifier(nom, obtenu, attendu, tolerance = 0.01) {
     await p.close();
   }
 
+  // ---- 4 bis. Les pages s'ouvrent en métrique par défaut (pas en pouce) ----
+  for (const page of ["index.html", "outils/cle-douille.html", "outils/percage-taraudage.html"]) {
+    const p = await ouvrir(page);
+    verifier("Système par défaut sur " + page, await p.$eval("#systeme", (s) => s.value), "metrique");
+    await p.close();
+  }
+
   // ---- 5. Vitesse de coupe : N = 1000 × Vc / (π × D) ----
   {
     const p = await ouvrir("outils/vitesse-coupe.html");
