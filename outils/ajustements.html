@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tolérances et ajustements ISO</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="outils.css">
+</head>
+<body>
+  <main class="carte">
+    <a class="retour" href="index.html">← Tous les outils</a>
+    <h1>Tolérances et ajustements</h1>
+    <p class="intro">Arbre dans un alésage, système ISO 286 : écarts, cotes limites, jeu ou serrage.</p>
+
+    <div class="cadre cadre-bleu">
+      <label for="nominal">1. Diamètre nominal (mm, de 1 à 500)</label>
+      <input id="nominal" type="number" inputmode="decimal" step="any" min="1" max="500" value="25">
+    </div>
+    <div class="cadre cadre-orange">
+      <label for="courant">2. Ajustement courant (ou choisissez à la main plus bas)</label>
+      <select id="courant"></select>
+    </div>
+
+    <div class="deux">
+      <div class="cadre cadre-violet">
+        <label for="lettreA">Alésage : lettre</label>
+        <select id="lettreA"></select>
+        <label for="itA" style="margin-top:8px">Qualité (IT)</label>
+        <select id="itA"></select>
+      </div>
+      <div class="cadre cadre-turquoise">
+        <label for="lettreB">Arbre : lettre</label>
+        <select id="lettreB"></select>
+        <label for="itB" style="margin-top:8px">Qualité (IT)</label>
+        <select id="itB"></select>
+      </div>
+    </div>
+
+    <div class="resultat" aria-live="polite">
+      <p class="grand" id="titre">–</p>
+      <p class="moyen" id="nature"></p>
+      <table id="tableau"></table>
+      <p class="detail" id="detail"></p>
+    </div>
+
+    <p class="avertissement">
+      Majuscule = alésage, minuscule = arbre. H7/g6 se lit « alésage H de qualité 7, arbre g de qualité 6 ».
+      Écarts en micromètres (µm, 1 µm = 0,001 mm), calculés d'après la norme ISO 286-1 pour les écarts les plus courants.
+      Plus le chiffre IT est petit, plus la tolérance est serrée. Pour une pièce critique, consultez la norme ou le dessin d'ensemble.
+    </p>
+  </main>
+  <script src="commun.js"></script>
+  <script>
+    // Tranches de diamètre (mm) : « au-dessus de, jusqu'à et y compris »
+    const tranches = [3, 6, 10, 18, 30, 50, 80, 120, 180, 250, 315, 400, 500];
+
+    // Tolérances normalisées IT (µm), une valeur par tranche
+    const IT = {
+      5: [4, 5, 6, 8, 9, 11, 13, 15, 18, 20, 23, 25, 27],
+      6: [6, 8, 9, 11, 13, 16, 19, 22, 25, 29, 32, 36, 40],
+      7: [10, 12, 15, 18, 21, 25, 30, 35, 40, 46, 52, 57, 63],
+      8: [14, 18, 22, 27, 33, 39, 46, 54, 63, 72, 81, 89, 97],
+      9: [25, 30, 36, 43, 52, 62, 74, 87, 100, 115, 130, 140, 155],
+      10: [40, 48, 58, 70, 84, 100, 120, 140, 160, 185, 210, 230, 250],
+      11: [60, 75, 90, 110, 130, 160, 190, 220, 250, 290, 320, 360, 400]
+    };
+
+    // Écart fondamental (µm) par lettre, une valeur par tranche
+    //  d, e, f, g : écart supérieur de l'arbre = − valeur ; écart inférieur de l'alésage D, E, F, G = + valeur
+    //  k, m, n, p : écart inférieur de l'arbre = + valeur
+    const fond = {
+      d: [20, 30, 40, 50, 65, 80, 100, 120, 145, 170, 190, 210, 230],
+      e: [14, 20, 25, 32, 40, 50, 60, 72, 85, 100, 110, 125, 135],
+      f: [6, 10, 13, 16, 20, 25, 30, 36, 43, 50, 56, 62, 68],
+      g: [2, 4, 5, 6, 7, 9, 10, 12, 14, 15, 17, 18, 20],
+      k: [0, 1, 1, 1, 2, 2, 2, 3, 3, 4, 4, 4, 5],
+      m: [2, 4, 6, 7, 8, 9, 11, 13, 15, 17, 20, 21, 23],
+      n: [4, 8, 10, 12, 15, 17, 20, 23, 27, 31, 34, 37, 40],
+      p: [6, 12, 15, 18, 22, 26, 32, 37, 43, 50, 56, 62, 68]
+    };
+
+    // Correction Δ (µm) pour les alésages K, M, N (jusqu'à IT8) et P (jusqu'à IT7) : une valeur par IT et par tranche
+    const delta = {
+      5: [0, 1, 2, 3, 3, 3, 4, 5, 6, 6, 7, 7, 7],
+      6: [0, 3, 3, 3, 4, 5, 6, 7, 7, 9, 9, 11, 13],
+      7: [0, 4, 6, 7, 8, 9, 11, 13, 15, 17, 20, 21, 23],
+      8: [0, 6, 7, 9, 12, 14, 16, 19, 23, 26, 29, 32, 34]
+    };
+
+    const lettresAlesage = ["H", "G", "F", "E", "D", "K", "M", "N", "P"];
+    const lettresArbre = ["h", "g", "f", "e", "d", "k", "m", "n", "p"];
+    const courants = [
+      ["H7/g6 : glissant, guidage précis", "H", 7, "g", 6],
+      ["H7/h6 : glissant, montage à la main", "H", 7, "h", 6],
+      ["H7/f7 : avec jeu, rotation libre (paliers lisses)", "H", 7, "f", 7],
+      ["H8/f7 : avec jeu, rotation courante", "H", 8, "f", 7],
+      ["H9/d9 : avec jeu important, pièces tournantes", "H", 9, "d", 9],
+      ["H7/k6 : incertain, montage au maillet", "H", 7, "k", 6],
+      ["H7/m6 : légèrement serré", "H", 7, "m", 6],
+      ["H7/n6 : serré, montage à la presse", "H", 7, "n", 6],
+      ["H7/p6 : très serré, montage à la presse", "H", 7, "p", 6],
+      ["F7/h6 : arbre normal, avec jeu", "F", 7, "h", 6],
+      ["K7/h6 : arbre normal, incertain", "K", 7, "h", 6],
+      ["P7/h6 : arbre normal, serré", "P", 7, "h", 6]
+    ];
+
+    // Écarts (µm) : [écart supérieur, écart inférieur]
+    function ecartsAlesage(lettre, it, t) {
+      const tol = IT[it][t];
+      if (lettre === "H") return [tol, 0];
+      if ("GFED".includes(lettre)) { const ei = fond[lettre.toLowerCase()][t]; return [ei + tol, ei]; }
+      // K, M, N, P : ES = − ei(arbre) + Δ
+      const maxIT = lettre === "P" ? 7 : 8;
+      if (it > maxIT) return null;
+      const es = -fond[lettre.toLowerCase()][t] + delta[it][t];
+      return [es, es - tol];
+    }
+    function ecartsArbre(lettre, it, t) {
+      const tol = IT[it][t];
+      if (lettre === "h") return [0, -tol];
+      if ("gfed".includes(lettre)) { const es = -fond[lettre][t]; return [es, es - tol]; }
+      // k, m, n, p : ei = + valeur (pour k, seulement de IT4 à IT7, sinon 0)
+      const ei = lettre === "k" && it > 7 ? 0 : fond[lettre][t];
+      return [ei + tol, ei];
+    }
+
+    function remplirListes() {
+      courants.forEach(([nom], i) => $("courant").add(new Option(nom, i)));
+      lettresAlesage.forEach((l) => $("lettreA").add(new Option(l, l)));
+      lettresArbre.forEach((l) => $("lettreB").add(new Option(l, l)));
+      Object.keys(IT).forEach((n) => { $("itA").add(new Option("IT" + n, n)); $("itB").add(new Option("IT" + n, n)); });
+      appliquerCourant();
+    }
+    function appliquerCourant() {
+      const [, la, ia, lb, ib] = courants[Number($("courant").value)];
+      $("lettreA").value = la; $("itA").value = ia; $("lettreB").value = lb; $("itB").value = ib;
+      calculer();
+    }
+
+    const signe = (v) => (v > 0 ? "+" + v : String(v)).replace("-", "−");
+    const cote = (d, ecart) => fmt(d + ecart / 1000, 3);
+
+    function calculer() {
+      const d = lire("nominal");
+      if (!(d >= 1 && d <= 500)) { $("titre").textContent = "–"; $("nature").textContent = "Diamètre entre 1 et 500 mm."; $("tableau").innerHTML = ""; $("detail").textContent = ""; return; }
+      const t = tranches.findIndex((max) => d <= max);
+      const la = $("lettreA").value, ia = Number($("itA").value), lb = $("lettreB").value, ib = Number($("itB").value);
+      const A = ecartsAlesage(la, ia, t), B = ecartsArbre(lb, ib, t);
+      $("titre").textContent = fmt(d, d % 1 ? 2 : 0) + " " + la + ia + "/" + lb + ib;
+      if (!A) { $("nature").textContent = "Combinaison non prise en charge (la lettre " + la + " va jusqu'à IT" + (la === "P" ? 7 : 8) + ")."; $("tableau").innerHTML = ""; $("detail").textContent = ""; return; }
+
+      const jeuMax = A[0] - B[1], jeuMin = A[1] - B[0];
+      const nature = jeuMin >= 0 ? "Ajustement avec jeu" : jeuMax <= 0 ? "Ajustement serré" : "Ajustement incertain (jeu ou serrage)";
+      $("nature").textContent = nature;
+      $("tableau").innerHTML =
+        "<tr><th></th><th>Écarts (µm)</th><th>Cotes limites (mm)</th></tr>" +
+        "<tr><td>Alésage " + la + ia + "</td><td>" + signe(A[0]) + " / " + signe(A[1]) + "</td><td>" + cote(d, A[0]) + " / " + cote(d, A[1]) + "</td></tr>" +
+        "<tr><td>Arbre " + lb + ib + "</td><td>" + signe(B[0]) + " / " + signe(B[1]) + "</td><td>" + cote(d, B[0]) + " / " + cote(d, B[1]) + "</td></tr>";
+      const texte = (jeu) => (jeu >= 0 ? "jeu " + jeu : "serrage " + (-jeu)) + " µm";
+      $("detail").textContent = "Cas le plus serré : " + texte(jeuMin) + " · cas le plus libre : " + texte(jeuMax) +
+        " · tranche de " + (t === 0 ? "0" : tranches[t - 1]) + " à " + tranches[t] + " mm";
+    }
+
+    $("courant").addEventListener("change", appliquerCourant);
+    ["lettreA", "itA", "lettreB", "itB"].forEach((id) => $(id).addEventListener("change", calculer));
+    $("nominal").addEventListener("input", calculer);
+    remplirListes();
+  </script>
+</body>
+</html>
