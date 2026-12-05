@@ -1,4 +1,10 @@
-# essai-claude
+# Outils de calcul pour l'atelier – Clé de 19
+
+**Utiliser en ligne : https://hydrozen9000.github.io/coupleserrage/** (aucune installation, sur téléphone comme sur PC).
+
+Ces outils font partie du projet libre [Clé de 19 – Ressources libres](https://github.com/Hydrozen9000/cle-de-19-ressources-libres) : travaux pratiques, documents ressources et outils pour la maintenance des matériels.
+
+## Calculateur de couple de serrage
 
 Calculateur de couple de serrage d'une vis, en HTML / CSS / JavaScript pur (aucune dépendance).
 Ouvrez `index.html` dans un navigateur : le résultat se met à jour à chaque choix.
@@ -9,7 +15,7 @@ Ouvrez `index.html` dans un navigateur : le résultat se met à jour à chaque c
 2. Diamètre : M3 à M30, ou 1/4" à 1"
 3. Pas : normal ou fin
 4. Classe de qualité : 4.6 à 12.9, inox A2-70 / A4-80, SAE grade 2 / 5 / 8
-5. État des surfaces : coefficient de frottement K de 0,08 à 0,20
+5. État des surfaces : coefficient de frottement K de 0,10 à 0,20 (valeurs usuelles : acier brut ou zingué 0,20 ; cadmié 0,16 ; légèrement huilé 0,15 ; graissé 0,12 ; bisulfure de molybdène 0,10)
 6. Taux de chargement : 75 % (démontable) ou 90 % (définitif)
 
 Résultat affiché en daN·m et N·m, et en lbf·ft pour les vis en pouce.
@@ -40,3 +46,9 @@ Les valeurs sont indicatives : se référer à la documentation du fabricant pou
 
 - `node tests/verifier.js` ouvre chaque page dans un navigateur et compare les résultats à des valeurs de référence recalculées autrement (nécessite Playwright).
 - L'agent `verificateur-resultats` (`.claude/agents/`) lance ces tests, relit les tables de valeurs et signale les erreurs. Il ne modifie rien.
+
+## Licence
+
+Code publié sous licence MIT (voir le fichier [LICENSE](LICENSE)) : libre d'utilisation, de modification et de partage, en gardant la mention de l'auteur.
+
+© Jean-Marie Fonta 2026
