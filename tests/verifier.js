@@ -245,6 +245,34 @@ function verifier(nom, obtenu, attendu, tolerance = 0.01) {
     await p.close();
   }
 
+  // ---- 6 quater. Masse d'une pièce : masse = section × longueur × masse volumique (valeurs recalculées en mètres) ----
+  {
+    const p = await ouvrir("outils/masse.html");
+    const noms = await p.$$eval("#matiere option", (o) => o.map((x) => x.textContent));
+    const formesNoms = await p.$$eval("#forme option", (o) => o.map((x) => x.textContent));
+    const regler = async (matiere, forme, a, b, L, q) => {
+      await p.selectOption("#matiere", { label: matiere }); await p.selectOption("#forme", { label: forme });
+      await p.fill("#a", String(a)); if (b !== null) await p.fill("#b", String(b));
+      await p.fill("#longueur", String(L)); await p.fill("#quantite", String(q));
+    };
+    const masse = async () => nombre(await p.innerText("#masse"));
+    await regler("Acier", "Barre ronde", 20, null, 1000, 1);
+    verifier("Barre ronde Ø20 acier, 1 m (kg)", await masse(), Math.PI * 0.01 ** 2 * 1 * 7850, 0.001);
+    await regler("Aluminium", "Plat ou tôle", 50, 10, 2000, 1);
+    verifier("Plat 50×10 aluminium, 2 m (kg)", await masse(), 0.05 * 0.01 * 2 * 2700, 0.001);
+    await regler("Acier", "Tube rond", 60, 3, 1000, 1);
+    verifier("Tube Ø60 e3 acier, 1 m (kg)", await masse(), (Math.PI / 4) * (0.06 ** 2 - 0.054 ** 2) * 7850, 0.001);
+    await regler("Acier", "Barre hexagonale", 24, null, 1000, 1);
+    verifier("Barre hexagonale s24 acier, 1 m (kg)", await masse(), (Math.sqrt(3) / 2) * 0.024 ** 2 * 7850, 0.001);
+    await regler("Acier inoxydable", "Barre carrée", 30, null, 500, 3);
+    verifier("3 barres carrées 30 inox, 0,5 m (kg)", await masse(), 3 * 0.03 ** 2 * 0.5 * 7900, 0.001);
+    await regler("Cuivre", "Tube carré", 40, 2, 1000, 1);
+    verifier("Tube carré 40 e2 cuivre, 1 m (kg)", await masse(), (0.04 ** 2 - 0.036 ** 2) * 8960, 0.001);
+    await regler("Acier", "Tube rond", 20, 10, 1000, 1);
+    verifier("Tube trop épais : message d'erreur", (await p.innerText("#detail")).includes("moitié") ? "oui" : "non", "oui");
+    await p.close();
+  }
+
   // ---- 7. Vérin : F = p × S ----
   {
     const p = await ouvrir("outils/verin.html");

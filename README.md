@@ -32,7 +32,7 @@ Valeurs recoupées avec les tableaux usuels : sections M8, M10, M12 et 1/2"-13 U
 ## Autres outils (dossier `outils/`)
 
 Un menu (`outils/index.html`) donne accès à : table des couples à imprimer, choix de clé ou de douille,
-perçage avant taraudage, vitesse de coupe d'un foret, rapport de transmission, poulies et courroie, durée de vie d'un roulement, force d'un vérin,
+perçage avant taraudage, vitesse de coupe d'un foret, rapport de transmission, poulies et courroie, durée de vie d'un roulement, masse d'une pièce, force d'un vérin,
 tolérances et ajustements ISO, formules (hydraulique, électricité, puissance mécanique), convertisseur d'unités et fiche de contrôle à cocher et imprimer.
 Les valeurs sont indicatives : se référer à la documentation du fabricant pour les pièces de sécurité.
 

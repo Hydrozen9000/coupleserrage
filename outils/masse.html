@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Masse d'une pièce</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="outils.css">
+</head>
+<body>
+  <main class="carte">
+    <a class="retour" href="index.html">← Tous les outils</a>
+    <h1>Masse d'une pièce</h1>
+    <p class="intro">Masse d'une barre, d'un plat ou d'un tube selon le matériau et les dimensions.</p>
+
+    <div class="cadre cadre-bleu">
+      <label for="matiere">1. Matériau</label>
+      <select id="matiere"></select>
+    </div>
+    <div class="cadre cadre-orange">
+      <label for="forme">2. Forme</label>
+      <select id="forme"></select>
+    </div>
+    <div class="deux">
+      <div class="cadre cadre-violet">
+        <label for="a" id="l-a">Diamètre D (mm)</label>
+        <input id="a" type="number" inputmode="decimal" step="any" min="0" value="20">
+      </div>
+      <div class="cadre cadre-violet" id="cadre-b">
+        <label for="b" id="l-b">Épaisseur e (mm)</label>
+        <input id="b" type="number" inputmode="decimal" step="any" min="0" value="3">
+      </div>
+    </div>
+    <div class="deux">
+      <div class="cadre cadre-turquoise">
+        <label for="longueur">3. Longueur L (mm)</label>
+        <input id="longueur" type="number" inputmode="decimal" step="any" min="0" value="1000">
+      </div>
+      <div class="cadre cadre-rose">
+        <label for="quantite">4. Quantité</label>
+        <input id="quantite" type="number" inputmode="numeric" step="1" min="1" value="1">
+      </div>
+    </div>
+
+    <div class="resultat" aria-live="polite">
+      <p class="grand"><span id="masse">0</span> kg</p>
+      <p class="moyen"><span id="parmetre">0</span> kg par mètre</p>
+      <p class="detail" id="detail"></p>
+    </div>
+
+    <p class="avertissement">
+      Masse théorique : volume × masse volumique, sans congés, perçages ni tolérances de laminage.
+      Les masses volumiques sont des valeurs moyennes : l'alliage exact peut les faire varier de quelques pour cent.
+    </p>
+  </main>
+  <script src="commun.js"></script>
+  <script>
+    // Masse volumique en kg/dm³ (= g/cm³)
+    const matieres = [
+      ["Acier", 7.85], ["Acier inoxydable", 7.9], ["Fonte grise", 7.2], ["Aluminium", 2.7], ["Cuivre", 8.96],
+      ["Laiton", 8.5], ["Bronze", 8.8], ["Zinc", 7.1], ["Titane", 4.5], ["Plomb", 11.34]
+    ];
+    // Chaque forme : [nom, intitulé de a, intitulé de b (ou null), surface de section en mm² à partir de a et b]
+    const formes = [
+      ["Barre ronde", "Diamètre D (mm)", null, (a) => (Math.PI / 4) * a * a],
+      ["Barre carrée", "Côté c (mm)", null, (a) => a * a],
+      ["Barre hexagonale", "Ouverture sur plats s (mm)", null, (a) => (Math.sqrt(3) / 2) * a * a],
+      ["Plat ou tôle", "Largeur l (mm)", "Épaisseur e (mm)", (a, b) => a * b],
+      ["Tube rond", "Diamètre extérieur D (mm)", "Épaisseur de paroi e (mm)", (a, b) => (Math.PI / 4) * (a * a - (a - 2 * b) ** 2)],
+      ["Tube carré", "Côté extérieur c (mm)", "Épaisseur de paroi e (mm)", (a, b) => a * a - (a - 2 * b) ** 2]
+    ];
+    matieres.forEach(([nom], i) => $("matiere").add(new Option(nom, i)));
+    formes.forEach(([nom], i) => $("forme").add(new Option(nom, i)));
+
+    function calculer() {
+      const [, rho] = matieres[Number($("matiere").value)];
+      const [, ia, ib, surface] = formes[Number($("forme").value)];
+      $("l-a").textContent = ia;
+      $("cadre-b").hidden = !ib;
+      if (ib) $("l-b").textContent = ib;
+      const a = lire("a"), b = ib ? lire("b") : 0, L = lire("longueur"), q = Math.max(1, Math.round(lire("quantite")) || 1);
+
+      const section = surface(a, b);                 // mm²
+      const trop = ib && (formes[Number($("forme").value)][0].startsWith("Tube")) && 2 * b >= a;
+      if (!(section > 0) || trop) {
+        ["masse", "parmetre"].forEach((id) => ($(id).textContent = "–"));
+        $("detail").textContent = trop ? "L'épaisseur de paroi doit être inférieure à la moitié du diamètre." : "Entrez des dimensions supérieures à zéro.";
+        return;
+      }
+      const parMetre = (section * 1000 * rho) / 1e6;         // kg/m : mm² × 1000 mm × kg/dm³ ÷ 10⁶ (mm³ → dm³)
+      const masse = (parMetre * L * q) / 1000;
+      $("masse").textContent = fmt(masse, masse < 10 ? 3 : 2);
+      $("parmetre").textContent = fmt(parMetre, 3);
+      $("detail").textContent = "Section " + fmt(section, 1) + " mm² · volume " + fmt((section * L * q) / 1000, 1) + " cm³ · masse volumique " + fmt(rho, 2) + " kg/dm³" + (q > 1 ? " · " + q + " pièces" : "");
+    }
+    document.querySelectorAll("input, select").forEach((e) => e.addEventListener("input", calculer));
+    calculer();
+  </script>
+</body>
+</html>
