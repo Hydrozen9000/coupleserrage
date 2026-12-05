@@ -207,6 +207,26 @@ function verifier(nom, obtenu, attendu, tolerance = 0.01) {
     await p.close();
   }
 
+  // ---- 6 bis. Poulies et courroie : longueur L = 2C + π(D+d)/2 + (D−d)²/(4C), angle = 180° − 2·asin((D−d)/2C) ----
+  {
+    const p = await ouvrir("outils/courroie.html");
+    await p.fill("#grande", "200"); await p.fill("#petite", "100"); await p.fill("#vitesse", "1450");
+    await p.selectOption("#mode", "entraxe"); await p.fill("#valeur", "500");
+    const L = 2 * 500 + (Math.PI * 300) / 2 + 100 ** 2 / (4 * 500);
+    verifier("Longueur de courroie, entraxe 500 mm (mm)", nombre(await p.innerText("#longueur")), L, 0.001);
+    verifier("Angle d'enroulement, entraxe 500 mm (°)", nombre(await p.innerText("#angle")), 180 - 2 * (Math.asin(100 / 1000) * 180) / Math.PI, 0.001);
+    verifier("Vitesse de la grande poulie (tr/min)", nombre(await p.innerText("#sortie")), 725, 0.001);
+    verifier("Vitesse de la courroie (m/s)", nombre(await p.innerText("#vcourroie")), (Math.PI * 100 * 1450) / 60000, 0.002);
+    // Aller-retour : à partir de la longueur trouvée, on doit retrouver l'entraxe
+    await p.selectOption("#mode", "longueur"); await p.fill("#valeur", String(L));
+    verifier("Entraxe retrouvé à partir de la longueur (mm)", nombre((await p.innerText("#ligne-entraxe")).replace("Entraxe", "")), 500, 0.001);
+    await p.selectOption("#sens", "grande");
+    verifier("Poulie motrice = la grande : vitesse de sortie (tr/min)", nombre(await p.innerText("#sortie")), 1450, 0.001);
+    await p.fill("#valeur", "200");  // courroie trop courte
+    verifier("Courroie trop courte : message d'erreur", (await p.innerText("#alerte")).includes("Impossible") ? "oui" : "non", "oui");
+    await p.close();
+  }
+
   // ---- 7. Vérin : F = p × S ----
   {
     const p = await ouvrir("outils/verin.html");

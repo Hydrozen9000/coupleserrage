@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Poulies et courroie</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="outils.css">
+</head>
+<body>
+  <main class="carte">
+    <a class="retour" href="index.html">← Tous les outils</a>
+    <h1>Poulies et courroie</h1>
+    <p class="intro">Longueur de courroie, entraxe, angle d'enroulement et vitesses pour une transmission à deux poulies.</p>
+
+    <div class="deux">
+      <div class="cadre cadre-bleu">
+        <label for="grande">1. Grande poulie D (mm)</label>
+        <input id="grande" type="number" inputmode="decimal" step="any" min="1" value="200">
+      </div>
+      <div class="cadre cadre-orange">
+        <label for="petite">2. Petite poulie d (mm)</label>
+        <input id="petite" type="number" inputmode="decimal" step="any" min="1" value="100">
+      </div>
+    </div>
+    <div class="cadre cadre-violet">
+      <label for="mode">3. Je connais</label>
+      <select id="mode">
+        <option value="entraxe">l'entraxe (distance entre les axes)</option>
+        <option value="longueur">la longueur de la courroie</option>
+      </select>
+      <label for="valeur" id="l-valeur" style="margin-top:8px">Entraxe C (mm)</label>
+      <input id="valeur" type="number" inputmode="decimal" step="any" min="1" value="500">
+    </div>
+    <div class="deux">
+      <div class="cadre cadre-turquoise">
+        <label for="vitesse">4. Vitesse de la petite poulie (tr/min)</label>
+        <input id="vitesse" type="number" inputmode="decimal" step="any" min="0" value="1450">
+      </div>
+      <div class="cadre cadre-rose">
+        <label for="sens">5. Poulie motrice</label>
+        <select id="sens">
+          <option value="petite">La petite</option>
+          <option value="grande">La grande</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="resultat" aria-live="polite">
+      <p class="grand"><span id="longueur">0</span> mm</p>
+      <p class="moyen" id="ligne-entraxe"></p>
+      <p class="moyen">Angle d'enroulement sur la petite poulie : <span id="angle">0</span>°</p>
+      <p class="moyen">Rapport : <span id="rapport">0</span> · vitesse de la grande poulie : <span id="sortie">0</span> tr/min</p>
+      <p class="moyen">Vitesse de la courroie : <span id="vcourroie">0</span> m/s</p>
+      <p class="detail" id="alerte"></p>
+    </div>
+
+    <p class="avertissement">
+      Longueur théorique, mesurée sur les diamètres primitifs. Pour une courroie trapézoïdale ou striée, utilisez les diamètres primitifs
+      du catalogue du fabricant, puis choisissez la longueur normalisée la plus proche. L'angle d'enroulement doit rester
+      supérieur à environ 120° ; au-dessus de 25 à 30 m/s, une courroie trapézoïdale classique s'use très vite.
+      Valeurs indicatives, sans glissement ni tolérances.
+    </p>
+  </main>
+  <script src="commun.js"></script>
+  <script>
+    const rad = (deg) => (deg * Math.PI) / 180;
+
+    function calculer() {
+      const D0 = lire("grande"), d0 = lire("petite");
+      const D = Math.max(D0, d0), d = Math.min(D0, d0);   // D est toujours la plus grande
+      const v = lire("valeur");
+      const longueurDonnee = $("mode").value === "longueur";
+      $("l-valeur").textContent = longueurDonnee ? "Longueur de la courroie L (mm)" : "Entraxe C (mm)";
+
+      let C, L;
+      if (longueurDonnee) {
+        // L = 2C + π(D+d)/2 + (D−d)²/(4C), résolu pour C
+        L = v;
+        const B = L - (Math.PI * (D + d)) / 2;
+        C = (B + Math.sqrt(B * B - 2 * (D - d) ** 2)) / 4;
+      } else {
+        C = v;
+        L = 2 * C + (Math.PI * (D + d)) / 2 + (D - d) ** 2 / (4 * C);
+      }
+
+      const sinus = (D - d) / (2 * C);
+      const valide = isFinite(C) && C > 0 && isFinite(L) && sinus < 1;
+      if (!valide) {
+        ["longueur", "angle", "rapport", "sortie", "vcourroie"].forEach((id) => ($(id).textContent = "–"));
+        $("ligne-entraxe").textContent = "";
+        $("alerte").textContent = "Impossible : la courroie est trop courte pour ces deux poulies.";
+        return;
+      }
+      const angle = 180 - 2 * (Math.asin(sinus) * 180) / Math.PI;
+      const rapport = D / d;
+      const n = lire("vitesse");
+      const nPetite = $("sens").value === "petite" ? n : n * rapport;   // vitesse de la petite poulie
+      const nGrande = nPetite / rapport;
+      const vitesseCourroie = (Math.PI * d * nPetite) / 60000;           // m/s
+
+      $("longueur").textContent = fmt(L, 0);
+      $("ligne-entraxe").textContent = "Entraxe : " + fmt(C, 1) + " mm";
+      $("angle").textContent = fmt(angle, 1);
+      $("rapport").textContent = "1 : " + fmt(rapport, 2);
+      $("sortie").textContent = fmt(nGrande, 0);
+      $("vcourroie").textContent = fmt(vitesseCourroie, 1);
+
+      const alertes = [];
+      if (angle < 120) alertes.push("Angle d'enroulement inférieur à 120° : risque de glissement, augmentez l'entraxe.");
+      if (vitesseCourroie > 30) alertes.push("Vitesse de courroie élevée (plus de 30 m/s).");
+      if (D === d) alertes.push("Les deux poulies ont le même diamètre : rapport 1:1.");
+      $("alerte").textContent = alertes.join(" ");
+    }
+    document.querySelectorAll("input, select").forEach((e) => e.addEventListener("input", calculer));
+    calculer();
+  </script>
+</body>
+</html>
