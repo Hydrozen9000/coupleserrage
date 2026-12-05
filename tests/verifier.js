@@ -121,6 +121,35 @@ function verifier(nom, obtenu, attendu, tolerance = 0.01) {
     await p.close();
   }
 
+  // ---- 3 ter. Tolérances et ajustements ISO 286 : écarts de référence connus (µm), à confirmer sur la norme ----
+  {
+    const p = await ouvrir("outils/ajustements.html");
+    // [diamètre, lettre alésage, IT alésage, lettre arbre, IT arbre, écarts alésage, écarts arbre]
+    const cas = [
+      [25, "H", 7, "g", 6, "+21 / 0", "−7 / −20"], [25, "H", 7, "f", 7, "+21 / 0", "−20 / −41"],
+      [25, "H", 7, "h", 6, "+21 / 0", "0 / −13"], [25, "H", 7, "k", 6, "+21 / 0", "+15 / +2"],
+      [25, "H", 7, "m", 6, "+21 / 0", "+21 / +8"], [25, "H", 7, "n", 6, "+21 / 0", "+28 / +15"],
+      [25, "H", 7, "p", 6, "+21 / 0", "+35 / +22"], [25, "H", 9, "d", 9, "+52 / 0", "−65 / −117"],
+      [25, "K", 7, "h", 6, "+6 / −15", "0 / −13"], [25, "N", 7, "h", 6, "−7 / −28", "0 / −13"],
+      [25, "P", 7, "h", 6, "−14 / −35", "0 / −13"], [25, "F", 7, "h", 6, "+41 / +20", "0 / −13"],
+      [25, "G", 7, "h", 6, "+28 / +7", "0 / −13"], [25, "K", 8, "h", 7, "+10 / −23", "0 / −21"],
+      [10, "H", 7, "g", 6, "+15 / 0", "−5 / −14"], [10, "H", 7, "f", 7, "+15 / 0", "−13 / −28"],
+      [10, "H", 7, "k", 6, "+15 / 0", "+10 / +1"],
+      [50, "H", 8, "f", 7, "+39 / 0", "−25 / −50"], [50, "H", 7, "p", 6, "+25 / 0", "+42 / +26"],
+      [80, "H", 7, "n", 6, "+30 / 0", "+39 / +20"], [100, "H", 7, "m", 6, "+35 / 0", "+35 / +13"],
+      [3, "H", 7, "g", 6, "+10 / 0", "−2 / −8"], [3, "K", 7, "h", 6, "0 / −10", "0 / −6"], [3, "M", 7, "h", 6, "−2 / −12", "0 / −6"]
+    ];
+    for (const [d, la, ia, lb, ib, ea, eb] of cas) {
+      await p.fill("#nominal", String(d));
+      await p.selectOption("#lettreA", la); await p.selectOption("#itA", String(ia));
+      await p.selectOption("#lettreB", lb); await p.selectOption("#itB", String(ib));
+      const lignes = (await p.innerText("#tableau")).split("\n").map((l) => l.split("\t"));
+      verifier("Ø" + d + " alésage " + la + ia, lignes[1][1].trim(), ea);
+      verifier("Ø" + d + " arbre " + lb + ib, lignes[2][1].trim(), eb);
+    }
+    await p.close();
+  }
+
   // ---- 4. Perçage avant taraudage : diamètre du filet moins le pas (règle générale) ----
   {
     const p = await ouvrir("outils/percage-taraudage.html");
