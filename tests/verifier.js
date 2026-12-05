@@ -227,6 +227,24 @@ function verifier(nom, obtenu, attendu, tolerance = 0.01) {
     await p.close();
   }
 
+  // ---- 6 ter. Roulement : L10 = a1 × (C/P)^p (millions de tours), heures = L10 × 10^6 / (60 n) ----
+  {
+    const p = await ouvrir("outils/roulement.html");
+    await p.selectOption("#mode", "duree"); await p.selectOption("#type", { index: 0 }); await p.selectOption("#fiabilite", { index: 0 });
+    await p.fill("#C", "30.7"); await p.fill("#P", "5"); await p.fill("#n", "1500");
+    const l10 = Math.pow(30.7 / 5, 3);
+    verifier("Roulement à billes : L10 (millions de tours)", nombre((await p.innerText("#secondaire"))), l10, 0.001);
+    verifier("Roulement à billes : durée (h)", nombre(await p.innerText("#principal")), (l10 * 1e6) / (60 * 1500), 0.001);
+    await p.selectOption("#type", { index: 1 }); await p.fill("#C", "50"); await p.fill("#P", "10"); await p.fill("#n", "1000");
+    verifier("Roulement à rouleaux : L10 (millions de tours)", nombre((await p.innerText("#secondaire"))), Math.pow(5, 10 / 3), 0.002);
+    await p.selectOption("#type", { index: 0 }); await p.selectOption("#fiabilite", { index: 1 }); await p.fill("#C", "30.7"); await p.fill("#P", "5"); await p.fill("#n", "1500");
+    verifier("Fiabilité 95 % : L10 corrigé (millions de tours)", nombre((await p.innerText("#secondaire"))), 0.64 * l10, 0.001);
+    // Sens inverse : capacité nécessaire pour 20 000 h à 1500 tr/min sous 5 kN, billes, 90 %
+    await p.selectOption("#fiabilite", { index: 0 }); await p.selectOption("#mode", "capacite"); await p.fill("#heures", "20000");
+    verifier("Capacité nécessaire pour 20 000 h (kN)", nombre((await p.innerText("#principal")).replace("C ≥", "")), 5 * Math.cbrt((60 * 1500 * 20000) / 1e6), 0.002);
+    await p.close();
+  }
+
   // ---- 7. Vérin : F = p × S ----
   {
     const p = await ouvrir("outils/verin.html");
